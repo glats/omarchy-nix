@@ -33,6 +33,7 @@ let
         pkgs.vips
         pkgs.v4l-utils
         pkgs.socat
+        pkgs.gtk3
       ]
     }:${lib.escapeShellArg legacyBin}:${lib.escapeShellArg "${runtime}/share/omarchy/bin"}:$PATH
     export OMARCHY_SCREENSHOT_EDITOR=${screenshotEditor}

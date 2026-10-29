@@ -47,7 +47,7 @@ let
   # Main descriptive bindings
   mainBindings = [
     # Menus
-    "SUPER, SPACE, Launch apps, exec, ${omarchyExec}/omarchy-launch-walker"
+    "SUPER, SPACE, Launch apps, exec, ${pick "${omarchyExec}/omarchy-launch-walker" "omarchy-shell shell toggle omarchy.menu '{\"menu\":\"apps\"}'"}"
     "SUPER CTRL, E, Emoji picker, exec, ${pick "${omarchyExec}/omarchy-launch-walker -m symbols" "omarchy-shell shell toggle omarchy.emojis"}"
     "SUPER CTRL, C, Capture menu, exec, ${menu "capture"}"
     "SUPER CTRL, O, Toggle menu, exec, ${menu "toggle"}"
