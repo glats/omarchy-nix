@@ -25,6 +25,8 @@ stdenvNoCC.mkDerivation {
     cp "${source}/icon.png" "$out/share/omarchy/icon.png"
     cp "${source}/version" "$out/share/omarchy/version"
     chmod -R u+w "$out/share/omarchy/bin"
+    chmod u+w "$out/share/omarchy/default/hypr" "$out/share/omarchy/default/hypr/autostart.lua"
+    cp ${./autostart.lua} "$out/share/omarchy/default/hypr/autostart.lua"
 
     chmod u+w "$out/share/omarchy/shell/services" "$out/share/omarchy/shell/services/PluginRegistry.qml"
     substituteInPlace "$out/share/omarchy/shell/services/PluginRegistry.qml" \

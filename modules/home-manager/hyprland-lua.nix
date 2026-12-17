@@ -11,8 +11,20 @@ let
 in
 {
   config = lib.mkIf (cfg.enable && config.wayland.windowManager.hyprland.configType == "lua") {
-    # This is an opt-in entry point only. Starting omarchy-shell and retiring
-    # v3 autostarts is intentionally deferred to the runtime ownership phase.
-    xdg.configFile."hypr/hyprland.lua".source = "${runtime}/share/omarchy/config/hypr/hyprland.lua";
+    xdg.configFile = {
+      "hypr/hyprland.lua".source = "${runtime}/share/omarchy/config/hypr/hyprland.lua";
+    }
+    //
+      lib.genAttrs
+        (map (name: "hypr/${name}.lua") [
+          "monitors"
+          "input"
+          "bindings"
+          "looknfeel"
+          "autostart"
+        ])
+        (file: {
+          source = lib.mkDefault "${runtime}/share/omarchy/config/${file}";
+        });
   };
 }

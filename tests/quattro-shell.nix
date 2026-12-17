@@ -6,6 +6,7 @@
 let
   palette = {
     base00 = "000000";
+    base01 = "111111";
     base03 = "333333";
     base05 = "ffffff";
     base08 = "ff0000";
@@ -64,6 +65,23 @@ assert
     accent = "#0000ff"
     muted = "#333333"
     red = "#ff0000"
+  '';
+assert
+  enabled.home.file.".local/state/omarchy/current/theme/hyprland.lua".text == ''
+    hl.config({
+      general = {
+        col = {
+          active_border = "rgba(0000ffaa)",
+          inactive_border = "rgba(111111aa)",
+        },
+      },
+      group = {
+        col = {
+          border_active = "rgba(0000ffaa)",
+          border_inactive = "rgba(111111aa)",
+        },
+      },
+    })
   '';
 assert !(builtins.hasAttr "omarchy-shell" disabled.systemd.user.services);
 assert !(builtins.hasAttr "omarchy/shell.json" disabled.xdg.configFile);

@@ -1,0 +1,5 @@
+hl.on("hyprland.start", function()
+  hl.exec_cmd("wl-clip-persist --clipboard regular")
+  hl.exec_cmd("omarchy-powerprofiles-init")
+  hl.exec_cmd(o.launch("omarchy-hyprland-monitor-watch"))
+end)
