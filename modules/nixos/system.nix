@@ -200,7 +200,7 @@ in
         })
         # ReGreet (GTK) inside a minimal Hyprland session — exposes the
         # keyboard layout toggle at the login screen. `lib.mkForce` overrides
-        # the `cage` default_session that `programs.regreet.enable` would
+        # the `cage` default_session that `services.displayManager.regreet.enable` would
         # otherwise install via its own `lib.mkDefault`.
         (lib.mkIf (!cfg.seamless_boot.enable && cfg.greeter.type == "regreet") {
           default_session = {
@@ -213,10 +213,10 @@ in
 
   # ReGreet: enable the module (package, GTK theme hooks, config helpers).
   # Its built-in cage default_session is overridden above via `lib.mkForce`.
-  programs.regreet.enable = lib.mkIf (cfg.greeter.type == "regreet") true;
+  services.displayManager.regreet.enable = lib.mkIf (cfg.greeter.type == "regreet") true;
 
   # Dark theme matching Nautilus (libadwaita) look.
-  programs.regreet.settings = lib.mkIf (cfg.greeter.type == "regreet") {
+  services.displayManager.regreet.settings = lib.mkIf (cfg.greeter.type == "regreet") {
     GTK = {
       application_prefer_dark_theme = true;
     };
