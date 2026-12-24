@@ -8,6 +8,9 @@ inputs:
 let
   cfg = config.omarchy;
   packages = import ../packages.nix { inherit pkgs config lib; };
+  # The greeter runs the same compositor the session uses, so a pinned
+  # package cannot drift into an unpinned nixpkgs Hyprland.
+  hyprlandPkg = config.programs.hyprland.package;
 
   # wayvnc config file for the greeter session. Built lazily — only
   # realized when omarchy.greeter.wayvnc.enable = true pulls it into
@@ -30,14 +33,14 @@ let
   # the current layout before the greeter launches.
   # Gated on cfg.greeter.layoutIndicator.enable.
   greetdKbNotify = pkgs.writeShellScriptBin "greetd-kb-notify" ''
-    ACTIVE=$(${pkgs.hyprland}/bin/hyprctl devices -j 2>/dev/null \
+    ACTIVE=$(${hyprlandPkg}/bin/hyprctl devices -j 2>/dev/null \
       | ${pkgs.jq}/bin/jq -r '[.keyboards[] | select(.name | test("video-bus|power-button|sleep-button|thinkpad-extra|hl-virtual-keyboard") | not)] | .[0].active_keymap // empty' 2>/dev/null)
     case "$ACTIVE" in
       *Latino*|*Latin*) LABEL="LATAM" ;;
       *Spanish*) LABEL="ES" ;;
       *) LABEL="?" ;;
     esac
-    ${pkgs.hyprland}/bin/hyprctl notify -1 4000 "rgb(cdd6f4)" "fontsize:20  $LABEL"
+    ${hyprlandPkg}/bin/hyprctl notify -1 4000 "rgb(cdd6f4)" "fontsize:20  $LABEL"
   '';
 
   # Monitors keyboard layout changes every 1s and shows notification
@@ -49,7 +52,7 @@ let
     PREV=""
     FIRST=1
     while true; do
-      ACTIVE=$(${pkgs.hyprland}/bin/hyprctl devices -j 2>/dev/null \
+      ACTIVE=$(${hyprlandPkg}/bin/hyprctl devices -j 2>/dev/null \
         | ${pkgs.jq}/bin/jq -r '[.keyboards[] | select(.name | test("video-bus|power-button|sleep-button|thinkpad-extra|hl-virtual-keyboard") | not)] | .[0].active_keymap // empty' 2>/dev/null)
       if [ "$FIRST" = "1" ]; then
         PREV="$ACTIVE"
@@ -61,7 +64,7 @@ let
           *Spanish*) LABEL="ES" ;;
           *) LABEL="?" ;;
         esac
-        ${pkgs.hyprland}/bin/hyprctl notify -1 4000 "rgb(cdd6f4)" "fontsize:20  $LABEL"
+        ${hyprlandPkg}/bin/hyprctl notify -1 4000 "rgb(cdd6f4)" "fontsize:20  $LABEL"
       fi
       sleep 1
     done
@@ -204,7 +207,7 @@ in
         # otherwise install via its own `lib.mkDefault`.
         (lib.mkIf (!cfg.seamless_boot.enable && cfg.greeter.type == "regreet") {
           default_session = {
-            command = lib.mkForce "${pkgs.hyprland}/bin/start-hyprland -- --config /etc/greetd/hyprland.conf";
+            command = lib.mkForce "${hyprlandPkg}/bin/start-hyprland -- --config /etc/greetd/hyprland.conf";
             user = "greeter";
           };
         })
@@ -249,7 +252,7 @@ in
         if [ -n "$FOCUS" ]; then
           enumerated=0
           for _ in $(seq 1 20); do
-            if ${pkgs.hyprland}/bin/hyprctl monitors -j 2>/dev/null \
+            if ${hyprlandPkg}/bin/hyprctl monitors -j 2>/dev/null \
               | ${pkgs.jq}/bin/jq -e 'length > 0' >/dev/null 2>&1; then
               enumerated=1
               break
@@ -261,7 +264,7 @@ in
           fi
 
           # Match the target monitor by description substring.
-          TARGET_MON=$(${pkgs.hyprland}/bin/hyprctl monitors all -j 2>/dev/null \
+          TARGET_MON=$(${hyprlandPkg}/bin/hyprctl monitors all -j 2>/dev/null \
             | ${pkgs.jq}/bin/jq -r --arg d "$FOCUS" \
               '.[] | select((.description // "") | contains($d)) | .name' \
             | head -1)
@@ -269,15 +272,15 @@ in
           if [ -n "$TARGET_MON" ] && [ "$TARGET_MON" != "null" ]; then
             echo "[greetd-regreet-start] focusing monitor: $TARGET_MON" >&2
             # Disable every external monitor except the target.
-            for m in $(${pkgs.hyprland}/bin/hyprctl monitors all -j 2>/dev/null \
+            for m in $(${hyprlandPkg}/bin/hyprctl monitors all -j 2>/dev/null \
               | ${pkgs.jq}/bin/jq -r '.[].name'); do
               case "$m" in
                 eDP-*) ;;
                 "$TARGET_MON") ;;
-                *) ${pkgs.hyprland}/bin/hyprctl keyword monitor "$m,disable" >/dev/null 2>&1 ;;
+                *) ${hyprlandPkg}/bin/hyprctl keyword monitor "$m,disable" >/dev/null 2>&1 ;;
               esac
             done
-            ${pkgs.hyprland}/bin/hyprctl dispatch focusmonitor "$TARGET_MON" >/dev/null 2>&1
+            ${hyprlandPkg}/bin/hyprctl dispatch focusmonitor "$TARGET_MON" >/dev/null 2>&1
           else
             echo "[greetd-regreet-start] WARNING: no monitor matched focus '$FOCUS'" >&2
           fi
@@ -290,7 +293,7 @@ in
           read -r st < "$s" 2>/dev/null
           if [ "$st" = connected ]; then
             echo "[greetd-regreet-start] external display connected; disabling eDP-1" >&2
-            ${pkgs.hyprland}/bin/hyprctl keyword monitor eDP-1,disable
+            ${hyprlandPkg}/bin/hyprctl keyword monitor eDP-1,disable
             break
           fi
         done
@@ -304,7 +307,7 @@ in
         # ── Phase 3: launch greeter ─────────────────────────────────
         echo "[greetd-regreet-start] launching regreet" >&2
         ${pkgs.regreet}/bin/regreet
-        ${pkgs.hyprland}/bin/hyprctl dispatch exit
+        ${hyprlandPkg}/bin/hyprctl dispatch exit
       '';
       monitorBlock = lib.optionalString (cfg.greeter.monitors != [ ]) (
         lib.concatMapStrings (m: "monitor = ${m}\n") cfg.greeter.monitors

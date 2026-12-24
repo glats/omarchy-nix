@@ -22,7 +22,7 @@
       inputs.nixpkgs.follows = "quattro-nixpkgs";
     };
     quickshell = {
-      url = "github:quickshell-mirror/quickshell/v0.3.1";
+      url = "github:quickshell-mirror/quickshell/v0.3.2";
       inputs.nixpkgs.follows = "quattro-nixpkgs";
     };
 
@@ -62,28 +62,57 @@
       ];
       quattroPkgsFor =
         system:
+        let
+          nativePkgs = import quattro-hyprland.inputs.nixpkgs { inherit system; };
+          # nixpkgs 26.11 ships Hyprland's dependency stack at versions Hyprland
+          # 0.56.2 accepts, but pinning the overlay on top of it downgrades
+          # hyprutils below what 26.11's hyprtoolkit requires. Older nixpkgs has
+          # no hyprland-guiutils at all and needs the overlay.
+          nativeDeps = nativePkgs ? hyprland-guiutils;
+        in
         import quattro-hyprland.inputs.nixpkgs {
           localSystem = system;
           overlays = [
-            quattro-hyprland.overlays.hyprland-packages
+            (
+              if nativeDeps then
+                quattro-hyprland.overlays.hyprland
+              else
+                quattro-hyprland.overlays.hyprland-packages
+            )
             quattro-hyprland.overlays.hyprland-extras
             (final: prev: {
-              # The pinned GUIutils overlay forces GCC 15, but hyprtoolkit
-              # requires GCC 16's libstdc++. Keep this fix inside Quattro.
-              hyprland-guiutils = prev.hyprland-guiutils.override {
+              # The extras overlay builds the portal with GCC 15, which cannot
+              # link against the GCC 16 libstdc++ the rest of the set uses.
+              xdg-desktop-portal-hyprland = prev.xdg-desktop-portal-hyprland.override {
                 stdenv = final.gcc16Stdenv;
               };
               # Hyprland 0.56.2 requires glaze >=7,<8. Supplying the pinned
               # source prevents CMake from trying FetchContent in the sandbox.
-              glaze-hyprland = prev.glaze-hyprland.overrideAttrs (_: {
-                version = "7.2.0";
-                src = final.fetchFromGitHub {
-                  owner = "stephenberry";
-                  repo = "glaze";
-                  tag = "v7.2.0";
-                  hash = "sha256-f3NVRi3SXKo42hn0WCw7JsOK3EkdOVJIcuzhPorKjFY=";
-                };
-              });
+              glaze-hyprland =
+                (prev.glaze.override {
+                  enableSSL = false;
+                  enableInterop = false;
+                }).overrideAttrs
+                  (_: {
+                    version = "7.2.0";
+                    patches = [ ];
+                    src = final.fetchFromGitHub {
+                      owner = "stephenberry";
+                      repo = "glaze";
+                      tag = "v7.2.0";
+                      hash = "sha256-f3NVRi3SXKo42hn0WCw7JsOK3EkdOVJIcuzhPorKjFY=";
+                    };
+                  });
+            })
+          ]
+          ++ nixpkgs.lib.optionals (!nativeDeps) [
+            # The pinned overlay forces GCC 15, but hyprtoolkit requires GCC
+            # 16's libstdc++. nixpkgs' own GUIutils already uses GCC 16 and
+            # takes no stdenv argument.
+            (final: prev: {
+              hyprland-guiutils = prev.hyprland-guiutils.override {
+                stdenv = final.gcc16Stdenv;
+              };
             })
           ];
         };
@@ -94,6 +123,7 @@
           name = system;
           value = {
             quattro-hyprland = (quattroPkgsFor system).hyprland;
+            quattro-portals = (quattroPkgsFor system).xdg-desktop-portal-hyprland;
             omarchy-runtime =
               (import quattro-nixpkgs {
                 inherit system;

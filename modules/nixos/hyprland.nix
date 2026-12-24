@@ -30,8 +30,10 @@ in
       else
         inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.hyprland;
     portalPackage =
-      (if cfg.quattro.enable then inputs.quattro-hyprland else inputs.hyprland)
-      .packages.${pkgs.stdenv.hostPlatform.system}.xdg-desktop-portal-hyprland;
+      if cfg.quattro.enable then
+        inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.quattro-portals
+      else
+        inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.xdg-desktop-portal-hyprland;
     withUWSM = lib.mkDefault true;
   };
 
