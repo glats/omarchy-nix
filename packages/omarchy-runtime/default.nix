@@ -1,6 +1,7 @@
 {
   lib,
   makeWrapper,
+  patch,
   stdenvNoCC,
   source,
   runtimeDependencies ? [ ],
@@ -13,12 +14,20 @@ stdenvNoCC.mkDerivation {
   # migration, test, and packaging machinery is deliberately not copied.
   dontUnpack = true;
 
-  nativeBuildInputs = [ makeWrapper ];
+  nativeBuildInputs = [
+    makeWrapper
+    patch
+  ];
 
   installPhase = ''
     mkdir -p "$out/share/omarchy"
     cp -r "${source}/default" "$out/share/omarchy/default"
     cp -r "${source}/shell" "$out/share/omarchy/shell"
+    chmod -R u+w "$out/share/omarchy/shell"
+    # Qt 6.12 adds a QtQuick.Color singleton that shadows qs.Commons' Color,
+    # so the pinned shell reads its palette as undefined. Qualify every
+    # palette reference, matching upstream commit b83d3df08405.
+    patch -p1 -d "$out/share/omarchy" < ${./patches/qt612-color-qualify.patch}
     cp -r "${source}/themes" "$out/share/omarchy/themes"
     cp -r "${source}/config" "$out/share/omarchy/config"
     cp -r "${source}/bin" "$out/share/omarchy/bin"

@@ -163,6 +163,10 @@
             homeManagerLib = quattro-home-manager.lib;
             inherit inputs;
           };
+          value.quattro-palette = import ./tests/quattro-palette.nix {
+            pkgs = quattro-nixpkgs.legacyPackages.${system};
+            inherit inputs;
+          };
         }) quattroSystems
       );
 
