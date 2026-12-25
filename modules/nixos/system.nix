@@ -258,6 +258,19 @@ in
         # Logs to stderr (captured into the journal by systemd-cat). 2s
         # budget (20 × 100ms) for Hyprland monitor enumeration — up from
         # the old 1s (10 × 100ms) which occasionally raced on cold boot.
+        # Hyprctl failures must not disappear: a rejected command prints the
+        # reason on stdout and exits non-zero, so both are echoed to stderr
+        # (the journal through systemd-cat).
+        runHpr() {
+          label="$1"
+          shift
+          if ! out=$("$@" 2>&1); then
+            echo "[greetd-regreet-start] ERROR: $label failed ($out)" >&2
+          elif [ -n "$out" ] && [ "$out" != "ok" ]; then
+            echo "[greetd-regreet-start] $label: $out" >&2
+          fi
+        }
+
         FOCUS='${cfg.greeter.focusMonitor}'
 
         if [ -n "$FOCUS" ]; then
@@ -288,10 +301,10 @@ in
               case "$m" in
                 eDP-*) ;;
                 "$TARGET_MON") ;;
-                *) ${disableMonitor "$m"} >/dev/null 2>&1 ;;
+                *) ${disableMonitor "$m"} ;;
               esac
             done
-            ${focusMonitor "$TARGET_MON"} >/dev/null 2>&1
+            ${focusMonitor "$TARGET_MON"}
           else
             echo "[greetd-regreet-start] WARNING: no monitor matched focus '$FOCUS'" >&2
           fi
@@ -321,24 +334,28 @@ in
         ${exitCompositor}
       '';
       # `keyword monitor` exists only for the Hyprlang config manager; the
-      # Lua manager applies the same rule through `eval`.
+      # Lua manager applies the same rule through `eval`. Every call keeps
+      # hyprctl's answer: a rejected command prints its error on stdout and
+      # exits non-zero, so it is reported on the journal instead of being
+      # discarded.
+
       disableMonitor =
         output:
         if greeterLuaCapable then
-          ''${hyprlandPkg}/bin/hyprctl eval "hl.monitor({ output = '${output}', disabled = true })"''
+          ''runHpr "disable ${output}" ${hyprlandPkg}/bin/hyprctl eval "hl.monitor({ output = '${output}', disabled = true })"''
         else
-          ''${hyprlandPkg}/bin/hyprctl keyword monitor "${output},disable"'';
+          ''runHpr "disable ${output}" ${hyprlandPkg}/bin/hyprctl keyword monitor "${output},disable"'';
       focusMonitor =
         output:
         if greeterLuaCapable then
-          ''${hyprlandPkg}/bin/hyprctl dispatch "hl.focus({ monitor = '${output}' })"''
+          ''runHpr "focus ${output}" ${hyprlandPkg}/bin/hyprctl dispatch "hl.dsp.focus({ monitor = '${output}' })"''
         else
-          ''${hyprlandPkg}/bin/hyprctl dispatch focusmonitor "${output}"'';
+          ''runHpr "focus ${output}" ${hyprlandPkg}/bin/hyprctl dispatch focusmonitor "${output}"'';
       exitCompositor =
         if greeterLuaCapable then
-          ''${hyprlandPkg}/bin/hyprctl dispatch "hl.dsp.exit()"''
+          ''runHpr "exit" ${hyprlandPkg}/bin/hyprctl dispatch "hl.dsp.exit()"''
         else
-          ''${hyprlandPkg}/bin/hyprctl dispatch exit'';
+          ''runHpr "exit" ${hyprlandPkg}/bin/hyprctl dispatch exit'';
 
       # `omarchy.greeter.monitors` entries keep the Hyprlang monitor spec
       # (`desc:...,MODE,POSITION,SCALE[,FIELD,VALUE]...`). `hl.monitor`
