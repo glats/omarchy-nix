@@ -12,6 +12,12 @@ let
   # package cannot drift into an unpinned nixpkgs Hyprland.
   hyprlandPkg = config.programs.hyprland.package;
 
+  # Hyprland 0.55 added Lua configuration and 0.57 dropped the Hyprlang
+  # parser, so the greeter config format follows the greeter compositor.
+  greeterLuaCapable = lib.versionAtLeast (lib.versions.majorMinor hyprlandPkg.version) "0.55";
+  greeterConfigPath =
+    if greeterLuaCapable then "/etc/greetd/hyprland.lua" else "/etc/greetd/hyprland.conf";
+
   # wayvnc config file for the greeter session. Built lazily — only
   # realized when omarchy.greeter.wayvnc.enable = true pulls it into
   # the tmpfiles rule below. Content is key=value per line, the format
@@ -207,7 +213,7 @@ in
         # otherwise install via its own `lib.mkDefault`.
         (lib.mkIf (!cfg.seamless_boot.enable && cfg.greeter.type == "regreet") {
           default_session = {
-            command = lib.mkForce "${hyprlandPkg}/bin/start-hyprland -- --config /etc/greetd/hyprland.conf";
+            command = lib.mkForce "${pkgs.systemd}/bin/systemd-cat -t hyprland-greeter -- ${hyprlandPkg}/bin/start-hyprland -- --config ${greeterConfigPath}";
             user = "greeter";
           };
         })
@@ -237,16 +243,21 @@ in
   };
   users.groups.greeter = lib.mkIf (cfg.greeter.type == "regreet") { };
 
-  # Greeter Hyprland config: launch ReGreet, then exit. Keyboard layout
+  # Greeter Hyprland config. Hyprland 0.55 added Lua configuration and
+  # 0.57 dropped the Hyprlang parser, so the config format follows the
+  # greeter compositor: 0.55+ reads `hyprland.lua`, older releases read
+  # `hyprland.conf`. Both files carry the same behavior: monitor rules,
+  # cursor environment, optional greeter wayvnc and layout monitor, then
+  # ReGreet, exiting the compositor once ReGreet returns. Keyboard layout
   # and XKB options come from `omarchy.greeter.keyboard.*` so the user's
   # Alt+Shift toggle works at the password prompt.
-  environment.etc."greetd/hyprland.conf".text = lib.mkIf (cfg.greeter.type == "regreet") (
+  environment.etc = lib.mkIf (cfg.greeter.type == "regreet") (
     let
       greeterScript = pkgs.writeShellScriptBin "greetd-regreet-start" ''
         # ── Phase 1: monitor selection ──────────────────────────────
-        # Logs to stderr (captured by Hyprland/greetd journal). 2s budget
-        # (20 × 100ms) for Hyprland monitor enumeration — up from the old
-        # 1s (10 × 100ms) which occasionally raced on cold boot.
+        # Logs to stderr (captured into the journal by systemd-cat). 2s
+        # budget (20 × 100ms) for Hyprland monitor enumeration — up from
+        # the old 1s (10 × 100ms) which occasionally raced on cold boot.
         FOCUS='${cfg.greeter.focusMonitor}'
 
         if [ -n "$FOCUS" ]; then
@@ -277,10 +288,10 @@ in
               case "$m" in
                 eDP-*) ;;
                 "$TARGET_MON") ;;
-                *) ${hyprlandPkg}/bin/hyprctl keyword monitor "$m,disable" >/dev/null 2>&1 ;;
+                *) ${disableMonitor "$m"} >/dev/null 2>&1 ;;
               esac
             done
-            ${hyprlandPkg}/bin/hyprctl dispatch focusmonitor "$TARGET_MON" >/dev/null 2>&1
+            ${focusMonitor "$TARGET_MON"} >/dev/null 2>&1
           else
             echo "[greetd-regreet-start] WARNING: no monitor matched focus '$FOCUS'" >&2
           fi
@@ -293,7 +304,7 @@ in
           read -r st < "$s" 2>/dev/null
           if [ "$st" = connected ]; then
             echo "[greetd-regreet-start] external display connected; disabling eDP-1" >&2
-            ${hyprlandPkg}/bin/hyprctl keyword monitor eDP-1,disable
+            ${disableMonitor "eDP-1"}
             break
           fi
         done
@@ -307,42 +318,160 @@ in
         # ── Phase 3: launch greeter ─────────────────────────────────
         echo "[greetd-regreet-start] launching regreet" >&2
         ${pkgs.regreet}/bin/regreet
-        ${hyprlandPkg}/bin/hyprctl dispatch exit
+        ${exitCompositor}
       '';
-      monitorBlock = lib.optionalString (cfg.greeter.monitors != [ ]) (
-        lib.concatMapStrings (m: "monitor = ${m}\n") cfg.greeter.monitors
-      );
-      cursorEnv = lib.optionalString (cfg.greeter.cursor.theme != "") ''
-        env = XCURSOR_THEME,${cfg.greeter.cursor.theme}
-        env = HYPRCURSOR_THEME,${cfg.greeter.cursor.theme}
-        env = XCURSOR_SIZE,${toString cfg.greeter.cursor.size}
-        env = HYPRCURSOR_SIZE,${toString cfg.greeter.cursor.size}
-      '';
-      inputBlock = lib.optionalString (cfg.greeter.keyboard.layouts != [ ]) ''
-        input {
-            kb_layout = ${lib.concatStringsSep "," cfg.greeter.keyboard.layouts}
-            kb_options = ${cfg.greeter.keyboard.options}
-        }
-      '';
-      # wayvnc must launch BEFORE greetd-regreet-start so that the
-      # backgrounded VNC server is already listening when regreet comes
-      # up. Both are exec-once (run once at Hyprland startup); wayvnc
-      # is backgrounded with `&` so a slow start cannot block regreet.
+      # `keyword monitor` exists only for the Hyprlang config manager; the
+      # Lua manager applies the same rule through `eval`.
+      disableMonitor =
+        output:
+        if greeterLuaCapable then
+          ''${hyprlandPkg}/bin/hyprctl eval "hl.monitor({ output = '${output}', disabled = true })"''
+        else
+          ''${hyprlandPkg}/bin/hyprctl keyword monitor "${output},disable"'';
+      focusMonitor =
+        output:
+        if greeterLuaCapable then
+          ''${hyprlandPkg}/bin/hyprctl dispatch "hl.focus({ monitor = '${output}' })"''
+        else
+          ''${hyprlandPkg}/bin/hyprctl dispatch focusmonitor "${output}"'';
+      exitCompositor =
+        if greeterLuaCapable then
+          ''${hyprlandPkg}/bin/hyprctl dispatch "hl.dsp.exit()"''
+        else
+          ''${hyprlandPkg}/bin/hyprctl dispatch exit'';
+
+      # `omarchy.greeter.monitors` entries keep the Hyprlang monitor spec
+      # (`desc:...,MODE,POSITION,SCALE[,FIELD,VALUE]...`). `hl.monitor`
+      # takes the same fields as a table, so the spec is split on the
+      # commas separating its fields. Numeric fields are emitted bare;
+      # everything else is a quoted string.
+      numericMonitorFields = [
+        "transform"
+        "bitdepth"
+        "vrr"
+        "supports_wide_color"
+        "supports_hdr"
+        "sdr_max_luminance"
+        "max_avg_luminance"
+        "max_luminance"
+      ];
+      luaMonitorCall =
+        spec:
+        let
+          parts = lib.splitString "," spec;
+          at = index: builtins.elemAt parts index;
+          fieldLines = lib.imap0 (
+            index: _:
+            let
+              name = at (4 + index * 2);
+              value = at (5 + index * 2);
+            in
+            if builtins.elem name numericMonitorFields then
+              "  ${name} = ${value},"
+            else
+              "  ${name} = ${builtins.toJSON value},"
+          ) (lib.range 0 (builtins.div (builtins.length parts - 4) 2 - 1));
+          isDisabled =
+            builtins.length parts >= 2
+            && builtins.elem (at 1) [
+              "disable"
+              "disabled"
+            ];
+          layoutFields = [
+            "  mode = ${builtins.toJSON (at 1)},"
+            "  position = ${builtins.toJSON (at 2)},"
+            "  scale = ${builtins.toJSON (at 3)},"
+          ];
+        in
+        lib.concatStringsSep "\n" (
+          [
+            "hl.monitor({"
+            "  output = ${builtins.toJSON (at 0)},"
+          ]
+          ++ (if isDisabled then [ "  disabled = true," ] else layoutFields ++ fieldLines)
+          ++ [ "})" ]
+        )
+        + "\n";
+      cursorEnv = lib.optionalAttrs (cfg.greeter.cursor.theme != "") {
+        XCURSOR_THEME = cfg.greeter.cursor.theme;
+        HYPRCURSOR_THEME = cfg.greeter.cursor.theme;
+        XCURSOR_SIZE = toString cfg.greeter.cursor.size;
+        HYPRCURSOR_SIZE = toString cfg.greeter.cursor.size;
+      };
+      # wayvnc comes before greetd-regreet-start so the backgrounded VNC
+      # server is already listening when ReGreet maps. In Lua, `hl.on` at
+      # "hyprland.start" is the counterpart of `exec-once`: it fires once
+      # per compositor process, so a reload cannot spawn a second greeter
+      # or VNC server.
       wayvncOutputFlag = lib.optionalString (cfg.greeter.wayvnc.output != "") (
         "-o " + cfg.greeter.wayvnc.output + " "
       );
-      wayvncExec = lib.optionalString cfg.greeter.wayvnc.enable "exec-once = ${pkgs.wayvnc}/bin/wayvnc ${wayvncOutputFlag}${cfg.greeter.wayvnc.address} ${toString cfg.greeter.wayvnc.port} &\n";
-      kbMonitorExec = lib.optionalString cfg.greeter.layoutIndicator.enable "exec-once = ${greetdKbMonitor}/bin/greetd-kb-monitor &\n";
+      startCommands =
+        lib.optionals cfg.greeter.wayvnc.enable [
+          "${pkgs.wayvnc}/bin/wayvnc ${wayvncOutputFlag}${cfg.greeter.wayvnc.address} ${toString cfg.greeter.wayvnc.port} &"
+        ]
+        ++ lib.optionals cfg.greeter.layoutIndicator.enable [
+          "${greetdKbMonitor}/bin/greetd-kb-monitor &"
+        ]
+        # Hyprland's exec path redirects a command's stdout/stderr to
+        # /dev/null, so the greeter script's diagnostics are routed to the
+        # journal explicitly. ReGreet inherits that stdio.
+        ++ [
+          "${pkgs.systemd}/bin/systemd-cat -t greetd-regreet-start -- ${greeterScript}/bin/greetd-regreet-start"
+        ];
+      luaStartBlocks = lib.concatMapStrings (cmd: ''
+        hl.on("hyprland.start", function()
+          hl.exec_cmd(${builtins.toJSON cmd})
+        end)
+      '') startCommands;
+      luaInputBlock = lib.optionalString (cfg.greeter.keyboard.layouts != [ ]) ''
+        hl.config({
+          input = {
+            kb_layout = ${builtins.toJSON (lib.concatStringsSep "," cfg.greeter.keyboard.layouts)},
+            kb_options = ${builtins.toJSON cfg.greeter.keyboard.options},
+          },
+        })
+      '';
+      luaMiscBlock = ''
+        hl.config({
+          misc = {
+            disable_hyprland_logo = true,
+            disable_splash_rendering = true,
+            disable_hyprland_guiutils_check = true,
+          },
+        })
+      '';
+      luaConfig = lib.concatStringsSep "\n" (
+        map luaMonitorCall cfg.greeter.monitors
+        ++ lib.mapAttrsToList (name: value: ''hl.env("${name}", "${value}")'') cursorEnv
+        ++ [
+          luaStartBlocks
+          luaInputBlock
+          luaMiscBlock
+        ]
+      );
+      hyprlangConfig = ''
+        ${lib.concatMapStrings (spec: "monitor = ${spec}\n") cfg.greeter.monitors}${
+          lib.concatStrings (lib.mapAttrsToList (name: value: "env = ${name},${value}\n") cursorEnv)
+        }${lib.concatMapStrings (cmd: "exec-once = ${cmd}\n") startCommands}${
+          lib.optionalString (cfg.greeter.keyboard.layouts != [ ]) ''
+            input {
+                kb_layout = ${lib.concatStringsSep "," cfg.greeter.keyboard.layouts}
+                kb_options = ${cfg.greeter.keyboard.options}
+            }
+          ''
+        }
+        misc {
+            disable_hyprland_logo = true
+            disable_splash_rendering = true
+            disable_hyprland_guiutils_check = true
+        }
+      '';
     in
-    ''
-      ${monitorBlock}${cursorEnv}${wayvncExec}${kbMonitorExec}exec-once = ${greeterScript}/bin/greetd-regreet-start
-      ${inputBlock}
-      misc {
-          disable_hyprland_logo = true
-          disable_splash_rendering = true
-          disable_hyprland_guiutils_check = true
-      }
-    ''
+    {
+      "greetd/hyprland.lua" = lib.mkIf greeterLuaCapable { text = luaConfig; };
+      "greetd/hyprland.conf" = lib.mkIf (!greeterLuaCapable) { text = hyprlangConfig; };
+    }
   );
 
   # Binary cache for Walker (speeds up builds)
