@@ -51,9 +51,23 @@ stdenvNoCC.mkDerivation {
     substituteInPlace "$out/share/omarchy/shell/plugins/services/idle/Service.qml" \
       --replace-fail '[/]usr/lib/omarchy-screensaver/omarchy-screensaver' '[/]omarchy-screensaver'
 
-    # 4.6.3's launcher opens the foot config it deleted from the source tree.
+    # 4.6.3 hands the screensaver to an Arch package under /usr/lib, which
+    # NixOS does not have, and deleted the foot config its launcher opens.
+    cp ${./overrides/omarchy-screensaver} "$out/share/omarchy/bin/omarchy-screensaver"
+    cp ${./overrides/omarchy-launch-screensaver} "$out/share/omarchy/bin/omarchy-launch-screensaver"
+    chmod +x "$out/share/omarchy/bin/omarchy-screensaver" "$out/share/omarchy/bin/omarchy-launch-screensaver"
     mkdir -p "$out/share/omarchy/default/foot"
     cp ${./overrides/foot.ini} "$out/share/omarchy/default/foot/screensaver.ini"
+
+    # Hyprland launches the screensaver terminal with the legacy bin first on
+    # PATH, so run the runtime's screensaver script by absolute path. hyprctl
+    # joins its arguments, so the classic exec fallback must pass one string.
+    # The screensaver opens one terminal per monitor in turn and closes when it
+    # loses focus, so it always uses Quattro's fast-starting default, foot.
+    substituteInPlace "$out/share/omarchy/bin/omarchy-launch-screensaver" \
+      --replace-fail '-e omarchy-screensaver' '-e "$OMARCHY_PATH/bin/omarchy-screensaver"' \
+      --replace-fail 'hyprctl dispatch exec -- bash -lc "$command"' 'hyprctl dispatch exec "$command"' \
+      --replace-fail 'terminal=$(xdg-terminal-exec --print-id)' 'terminal=foot.desktop'
 
     # Upstream replaced the screenshot script with a shim for omasnap, an Arch
     # binary that does not exist here. Keep the v3 capture script, which drives
