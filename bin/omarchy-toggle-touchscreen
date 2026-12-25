@@ -7,21 +7,29 @@ STATE_CONF="$HOME/.local/state/omarchy/toggles/hypr/touchscreen-disabled.conf"
 
 device="$(omarchy-hw-touchscreen)"
 
+# Hyprland 0.57 dropped the `keyword` IPC command. The Lua form is tried first
+# and the classic one still runs a 0.56 compositor, so one script drives both.
+set_device_enabled() {
+  hyprctl eval "hl.device({ name = \"$device\", enabled = $1 })" >/dev/null 2>&1 ||
+    hyprctl keyword "device[$device]:enabled" "$1" >/dev/null
+}
+
 if [[ -z $device ]]; then
   echo "No touchscreen device found" >&2
   exit 1
 fi
 
 enable() {
-  hyprctl keyword "device[$device]:enabled" true >/dev/null
+  set_device_enabled true
   rm -f "$STATE_CONF"
   omarchy-swayosd-client --custom-icon device-support-touch-symbolic --custom-message "Touchscreen enabled"
 }
 
 disable() {
-  hyprctl keyword "device[$device]:enabled" false >/dev/null
+  set_device_enabled false
   mkdir -p "$(dirname "$STATE_CONF")"
   printf 'device {\n    name = %s\n    enabled = false\n}\n' "$device" > "$STATE_CONF"
+  printf '%s\n' "$device" > "${STATE_CONF%.conf}-name"
   omarchy-swayosd-client --custom-icon touch-disabled-symbolic --custom-message "Touchscreen disabled"
 }
 

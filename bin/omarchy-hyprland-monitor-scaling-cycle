@@ -32,10 +32,19 @@ fi
 
 NEW_SCALE=${SCALES[$NEW_IDX]}
 
-hyprctl keyword monitor "$ACTIVE_MONITOR,${WIDTH}x${HEIGHT}@${REFRESH_RATE},auto,$NEW_SCALE"
+# Hyprland 0.57 dropped the `keyword` IPC command; both forms are tried so the
+# same script drives a 0.56 (Hyprlang) and a 0.57 (Lua) compositor.
+hyprctl eval "hl.monitor({ output = \"$ACTIVE_MONITOR\", mode = \"${WIDTH}x${HEIGHT}@${REFRESH_RATE}\", position = \"auto\", scale = $NEW_SCALE })" >/dev/null 2>&1 ||
+  hyprctl keyword monitor "$ACTIVE_MONITOR,${WIDTH}x${HEIGHT}@${REFRESH_RATE},auto,$NEW_SCALE"
 
 # Persist to monitors.conf if the user has a single generic catch-all line
 # (ignoring disabled monitors), so the scale survives reboots.
+# A Lua session reads its scale from the state file the runtime's persist tool
+# writes, not from a Hyprlang monitors.conf.
+if command -v omarchy-hyprland-monitor-persist >/dev/null 2>&1; then
+  omarchy-hyprland-monitor-persist "$ACTIVE_MONITOR" "$NEW_SCALE" >/dev/null 2>&1 || true
+fi
+
 MONITOR_CONF="$HOME/.config/hypr/monitors.conf"
 if [[ -f $MONITOR_CONF ]]; then
   mapfile -t ACTIVE_LINES < <(grep -E '^[[:space:]]*monitor=' "$MONITOR_CONF" | grep -vE 'disable[[:space:]]*$')

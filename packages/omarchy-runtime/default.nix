@@ -2,6 +2,7 @@
   lib,
   makeWrapper,
   patch,
+  python3,
   stdenvNoCC,
   source,
   runtimeDependencies ? [ ],
@@ -23,48 +24,40 @@ stdenvNoCC.mkDerivation {
     mkdir -p "$out/share/omarchy"
     cp -r "${source}/default" "$out/share/omarchy/default"
     cp -r "${source}/shell" "$out/share/omarchy/shell"
-    chmod -R u+w "$out/share/omarchy/shell"
-    # Qt 6.12 adds a QtQuick.Color singleton that shadows qs.Commons' Color,
-    # so the pinned shell reads its palette as undefined. Qualify every
-    # palette reference, matching upstream commit b83d3df08405.
-    patch -p1 -d "$out/share/omarchy" < ${./patches/qt612-color-qualify.patch}
     cp -r "${source}/themes" "$out/share/omarchy/themes"
     cp -r "${source}/config" "$out/share/omarchy/config"
     cp -r "${source}/bin" "$out/share/omarchy/bin"
     cp "${source}/icon.png" "$out/share/omarchy/icon.png"
     cp "${source}/version" "$out/share/omarchy/version"
-    chmod -R u+w "$out/share/omarchy/bin"
-    chmod u+w "$out/share/omarchy/default/hypr" "$out/share/omarchy/default/hypr/autostart.lua"
-    cp ${./autostart.lua} "$out/share/omarchy/default/hypr/autostart.lua"
+    chmod -R u+w "$out/share/omarchy/bin" "$out/share/omarchy/shell" "$out/share/omarchy/default"
 
     chmod u+w "$out/share/omarchy/shell/services" "$out/share/omarchy/shell/services/PluginRegistry.qml"
     substituteInPlace "$out/share/omarchy/shell/services/PluginRegistry.qml" \
       --replace-fail 'find \"$dir\" -mindepth 2' 'find -L \"$dir\" -mindepth 2'
-
-    # Nix wraps gpu-screen-recorder, so its command line starts with a store
-    # path and never matches upstream's anchored "^gpu-screen-recorder".
-    chmod u+w "$out/share/omarchy/default/omarchy" "$out/share/omarchy/default/omarchy/omarchy-menu.jsonc" \
-      "$out/share/omarchy/shell/plugins/bar/indicators" "$out/share/omarchy/shell/plugins/bar/indicators/ScreenRecording.qml"
-    substituteInPlace \
-      "$out/share/omarchy/bin/omarchy-capture-screenrecording" \
-      "$out/share/omarchy/default/omarchy/omarchy-menu.jsonc" \
-      "$out/share/omarchy/shell/plugins/bar/indicators/ScreenRecording.qml" \
-      --replace-fail '^gpu-screen-recorder' '(^|/)gpu-screen-recorder( |$)'
 
     # The systemd user manager PATH lacks the runtime bin, so reminder units
     # inherit the caller's PATH to find the notification helpers.
     substituteInPlace "$out/share/omarchy/bin/omarchy-reminder" \
       --replace-fail 'systemd-run --user --quiet --collect --on-active' 'systemd-run --user --quiet --collect --setenv=PATH="$PATH" --on-active'
 
-    # Hyprland launches the screensaver terminal with the legacy bin first on
-    # PATH, so run the runtime's screensaver script by absolute path. hyprctl
-    # joins its arguments, so the classic exec fallback must pass one string.
-    # The screensaver opens one terminal per monitor in turn and closes when it
-    # loses focus, so it always uses Quattro's fast-starting default, foot.
-    substituteInPlace "$out/share/omarchy/bin/omarchy-launch-screensaver" \
-      --replace-fail '-e omarchy-screensaver' '-e "$OMARCHY_PATH/bin/omarchy-screensaver"' \
-      --replace-fail 'hyprctl dispatch exec -- bash -lc "$command"' 'hyprctl dispatch exec "$command"' \
-      --replace-fail 'terminal=$(xdg-terminal-exec --print-id)' 'terminal=foot.desktop'
+    # The idle service reads its D-Bus ScreenSaver helper from /usr/bin/python3,
+    # which NixOS does not have, so run the interpreter this package was built
+    # with.
+    substituteInPlace "$out/share/omarchy/shell/plugins/services/idle/Service.qml" \
+      --replace-fail '"/usr/bin/python3"' '"${python3}/bin/python3"'
+
+    # Upstream replaced the TTFX screensaver with an Arch package under
+    # /usr/lib and deleted the terminal configs it read. NixOS has no such
+    # path, so this package vendors the screensaver the session runs today.
+    cp ${./screensaver/omarchy-screensaver} "$out/share/omarchy/bin/omarchy-screensaver"
+    cp ${./screensaver/omarchy-launch-screensaver} "$out/share/omarchy/bin/omarchy-launch-screensaver"
+    mkdir -p "$out/share/omarchy/default/foot"
+    cp ${./screensaver/foot.ini} "$out/share/omarchy/default/foot/screensaver.ini"
+    chmod +x "$out/share/omarchy/bin/omarchy-screensaver" "$out/share/omarchy/bin/omarchy-launch-screensaver"
+
+    # The idle service stops the screensaver by matching the program it ran.
+    substituteInPlace "$out/share/omarchy/shell/plugins/services/idle/Service.qml" \
+      --replace-fail '[/]usr/lib/omarchy-screensaver/omarchy-screensaver' '[/]omarchy-screensaver'
 
     # Upstream intentionally relies on Arch's ambient PATH. Keep the source
     # scripts unchanged, but make the shell entrypoint, IPC client, and restart
