@@ -39,14 +39,13 @@ Deviations from Omarchy are made only when technically unavoidable and are alway
 
 ### Experimental Quattro package boundary
 
-`packages.<system>.quattro-hyprland` keeps the pinned Hyprland dependency
-overlays and builds GUIutils with GCC 16 to match hyprtoolkit's C++ runtime.
-Its private glaze dependency is pinned to 7.2.0, as required by Hyprland 0.56.2,
-instead of letting CMake attempt a network download of that source.
-Both NixOS and Home Manager select this package when `omarchy.quattro.enable`
-is set. The v3 package selection and the host's global compiler are unchanged.
-`checks.<system>.quattro-toolchain` checks compiler alignment and the wrapped
-GUIutils dependency. This package boundary is not a completed desktop migration;
+`packages.<system>.quattro-hyprland` is nixpkgs' own Hyprland 0.57.2, and
+`quattro-portals` and `quickshell` come from the same nixpkgs, so the compositor,
+the portal, the shell and the host's graphics drivers all share one glibc.
+Both NixOS and Home Manager select these packages when `omarchy.quattro.enable`
+is set. The v3 package selection is unchanged.
+`checks.<system>.quattro-toolchain` asserts that shared glibc and the versions
+the shell expects. This package boundary is not a completed desktop migration;
 session ownership and runtime acceptance still need separate verification.
 
 ### Native Quattro shell (opt-in)
