@@ -1,19 +1,15 @@
 -- Derived from Omarchy 4.6.3's default/hypr/autostart.lua.
 --
--- Two lines are deliberately absent. `omarchy-launch-shell` would start a
--- second shell beside the `omarchy-shell` systemd unit that owns it here, so
--- exactly one shell runs. `omarchy-provision-first-run` and the queued
--- `omarchy-provision-next-boot` step are Arch first-login machinery (pacman,
--- /usr paths, region app installs) that must not touch a NixOS home.
---
--- `omarchy-hook post-boot` also stays out: the host already runs it from its
--- own omarchy-post-boot unit, and running it from both places would fire every
--- hook twice.
+-- 4.6.3 starts the shell, runs its first-login provisioning and runs the
+-- post-boot hook from here. None of that belongs in this session: the shell is
+-- a systemd unit and must stay the only one, the provisioning is Arch
+-- first-login machinery (pacman, /usr paths, region app installs) that must not
+-- touch a NixOS home, and the host already runs the post-boot hook from its own
+-- omarchy-post-boot unit, so running it here too would fire every hook twice.
 hl.on("hyprland.start", function()
   hl.exec_cmd("dbus-update-activation-environment --systemd --all")
 
-  -- wl-clip-persist is not part of 4.6.3; the session keeps it because the
-  -- clipboard history plugin reads a persistent selection owner.
+  -- The clipboard history plugin reads a persistent selection owner.
   hl.exec_cmd("wl-clip-persist --clipboard regular")
   hl.exec_cmd("omarchy-powerprofiles-init")
   hl.exec_cmd("omarchy-hyprland-software-rendering")
