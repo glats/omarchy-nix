@@ -18,11 +18,15 @@ let
   # Only these panel APIs differ from the retained personal commands.
   panelCommands = pkgs.runCommand "quattro-panel-commands" { } ''
     mkdir -p "$out/bin"
-    for command in omarchy-powerprofiles-set omarchy-powerprofiles-list omarchy-battery-status omarchy-voxtype-status omarchy-theme-bg-set omarchy-theme-bg-next omarchy-system-lock omarchy-hyprland-session-locked omarchy-toggle-idle omarchy-menu-keybindings omarchy-capture-screenshot omarchy-capture-screenrecording omarchy-launch-screensaver; do
+    for command in omarchy-powerprofiles-set omarchy-powerprofiles-list omarchy-battery-status omarchy-theme-bg-set omarchy-theme-bg-next omarchy-system-lock omarchy-hyprland-session-locked omarchy-toggle-idle omarchy-menu-keybindings omarchy-capture-screenshot omarchy-capture-screenrecording omarchy-launch-screensaver; do
       ln -s ${runtime}/share/omarchy/bin/$command "$out/bin/$command"
     done
   '';
   screenshotEditor = import ./lib/screenshot-editor.nix { inherit pkgs; };
+  # 4.6.3's own bin must win over the v3 tree: its scripts speak Hyprland
+  # 0.57's Lua IPC, and the v3 ones still send `hyprctl keyword`, which 0.57
+  # no longer answers. The v3 tree stays behind it for the personal commands
+  # upstream never had.
   launchShell = pkgs.writeShellScript "omarchy-quickshell" ''
     export PATH=${
       lib.makeBinPath [
@@ -34,8 +38,9 @@ let
         pkgs.v4l-utils
         pkgs.socat
         pkgs.gtk3
+        pkgs.wl-clipboard
       ]
-    }:${lib.escapeShellArg legacyBin}:${lib.escapeShellArg "${runtime}/share/omarchy/bin"}:$PATH
+    }:${lib.escapeShellArg "${runtime}/share/omarchy/bin"}:${lib.escapeShellArg legacyBin}:$PATH
     export OMARCHY_SCREENSHOT_EDITOR=${screenshotEditor}
     exec ${quickshell}/bin/quickshell -n -p ${lib.escapeShellArg "${runtimePath}/shell"}
   '';

@@ -1,7 +1,6 @@
 {
   lib,
   makeWrapper,
-  patch,
   python3,
   stdenvNoCC,
   source,
@@ -15,10 +14,7 @@ stdenvNoCC.mkDerivation {
   # migration, test, and packaging machinery is deliberately not copied.
   dontUnpack = true;
 
-  nativeBuildInputs = [
-    makeWrapper
-    patch
-  ];
+  nativeBuildInputs = [ makeWrapper ];
 
   installPhase = ''
     mkdir -p "$out/share/omarchy"
@@ -30,6 +26,11 @@ stdenvNoCC.mkDerivation {
     cp "${source}/icon.png" "$out/share/omarchy/icon.png"
     cp "${source}/version" "$out/share/omarchy/version"
     chmod -R u+w "$out/share/omarchy/bin" "$out/share/omarchy/shell" "$out/share/omarchy/default"
+
+    # 4.6.3's autostart starts a second shell beside the systemd unit and runs
+    # Arch first-login provisioning; see the file for what was left out.
+    chmod u+w "$out/share/omarchy/default/hypr" "$out/share/omarchy/default/hypr/autostart.lua"
+    cp ${./autostart.lua} "$out/share/omarchy/default/hypr/autostart.lua"
 
     chmod u+w "$out/share/omarchy/shell/services" "$out/share/omarchy/shell/services/PluginRegistry.qml"
     substituteInPlace "$out/share/omarchy/shell/services/PluginRegistry.qml" \
@@ -46,18 +47,19 @@ stdenvNoCC.mkDerivation {
     substituteInPlace "$out/share/omarchy/shell/plugins/services/idle/Service.qml" \
       --replace-fail '"/usr/bin/python3"' '"${python3}/bin/python3"'
 
-    # Upstream replaced the TTFX screensaver with an Arch package under
-    # /usr/lib and deleted the terminal configs it read. NixOS has no such
-    # path, so this package vendors the screensaver the session runs today.
-    cp ${./screensaver/omarchy-screensaver} "$out/share/omarchy/bin/omarchy-screensaver"
-    cp ${./screensaver/omarchy-launch-screensaver} "$out/share/omarchy/bin/omarchy-launch-screensaver"
-    mkdir -p "$out/share/omarchy/default/foot"
-    cp ${./screensaver/foot.ini} "$out/share/omarchy/default/foot/screensaver.ini"
-    chmod +x "$out/share/omarchy/bin/omarchy-screensaver" "$out/share/omarchy/bin/omarchy-launch-screensaver"
-
     # The idle service stops the screensaver by matching the program it ran.
     substituteInPlace "$out/share/omarchy/shell/plugins/services/idle/Service.qml" \
       --replace-fail '[/]usr/lib/omarchy-screensaver/omarchy-screensaver' '[/]omarchy-screensaver'
+
+    # 4.6.3's launcher opens the foot config it deleted from the source tree.
+    mkdir -p "$out/share/omarchy/default/foot"
+    cp ${./overrides/foot.ini} "$out/share/omarchy/default/foot/screensaver.ini"
+
+    # Upstream replaced the screenshot script with a shim for omasnap, an Arch
+    # binary that does not exist here. Keep the v3 capture script, which drives
+    # 4.6.3's own omarchy-capture-region, grim and the configured editor.
+    cp ${./overrides/omarchy-capture-screenshot} "$out/share/omarchy/bin/omarchy-capture-screenshot"
+    chmod +x "$out/share/omarchy/bin/omarchy-capture-screenshot"
 
     # Upstream intentionally relies on Arch's ambient PATH. Keep the source
     # scripts unchanged, but make the shell entrypoint, IPC client, and restart
