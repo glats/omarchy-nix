@@ -458,6 +458,19 @@ in
           },
         })
       '';
+      # Hyprland opens its own update screen from a version keeper and its
+      # donation screen from a nag manager on a fresh major version, both as
+      # an on-top window the login screen does not own. Upstream Omarchy stops
+      # them in default/hypr/envs.lua, which this greeter config never loads
+      # (default/splash/greeter.lua sets them for its own splash greeter).
+      luaEcosystemBlock = ''
+        hl.config({
+          ecosystem = {
+            no_update_news = true,
+            no_donation_nag = true,
+          },
+        })
+      '';
       luaConfig = lib.concatStringsSep "\n" (
         map luaMonitorCall cfg.greeter.monitors
         ++ lib.mapAttrsToList (name: value: ''hl.env("${name}", "${value}")'') cursorEnv
@@ -465,6 +478,7 @@ in
           luaStartBlocks
           luaInputBlock
           luaMiscBlock
+          luaEcosystemBlock
         ]
       );
       hyprlangConfig = ''
@@ -482,6 +496,10 @@ in
             disable_hyprland_logo = true
             disable_splash_rendering = true
             disable_hyprland_guiutils_check = true
+        }
+        ecosystem {
+            no_update_news = true
+            no_donation_nag = true
         }
       '';
     in
