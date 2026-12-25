@@ -15,17 +15,7 @@
     # Quattro uses one newer Linux dependency boundary. Keep these inputs
     # separate from the v3 inputs above so adding the portable source package
     # does not replace the current desktop runtime.
-    #
-    # Hyprland 0.57.2, its portals and Quickshell 0.3.2 all come from nixpkgs
-    # itself: the host already builds the graphics drivers, the portal and the
-    # compositor from one glibc there, and a separate compositor toolchain would
-    # only re-create that alignment by hand. `quattro-nixpkgs` is the nixpkgs the
-    # Quattro modules evaluate against, and the consumer redirects it to its own.
     quattro-nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    quickshell = {
-      url = "github:quickshell-mirror/quickshell/v0.3.2";
-      inputs.nixpkgs.follows = "quattro-nixpkgs";
-    };
     quattro-home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "quattro-nixpkgs";
@@ -55,7 +45,6 @@
       home-manager,
       quattro-nixpkgs,
       quattro-home-manager,
-      quickshell,
       omarchy-quattro,
       ttfx,
     }:
@@ -89,7 +78,7 @@
                     util-linux
                   ];
                 };
-            quickshell = quickshell.packages.${system}.default;
+            quickshell = (quattroPkgs system).quickshell;
           };
         }) quattroSystems
       );

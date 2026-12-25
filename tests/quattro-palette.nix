@@ -2,7 +2,7 @@
 let
   system = pkgs.stdenv.hostPlatform.system;
   runtime = inputs.self.packages.${system}.omarchy-runtime;
-  quickshell = inputs.quickshell.packages.${system}.default;
+  quickshell = inputs.self.packages.${system}.quickshell;
 in
 pkgs.runCommand "quattro-palette" { } ''
     unqualified=$(grep -rnE '(^|[^A-Za-z0-9_.])Color\.' ${runtime}/share/omarchy/shell --include='*.qml' | grep -vE ':[0-9]+: *//' || true)

@@ -8,7 +8,7 @@ inputs:
 let
   cfg = config.omarchy.quattro;
   system = pkgs.stdenv.hostPlatform.system;
-  quickshell = inputs.quickshell.packages.${system}.default;
+  quickshell = inputs.self.packages.${system}.quickshell;
   ttfx = inputs.ttfx.packages.${system}.default;
   runtime = inputs.self.packages.${system}.omarchy-runtime;
   runtimePath = "${config.home.homeDirectory}/.local/share/omarchy/quattro";

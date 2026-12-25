@@ -9,7 +9,7 @@ let
   cfg = config.omarchy.quattro;
   system = pkgs.stdenv.hostPlatform.system;
   runtime = inputs.self.packages.${system}.omarchy-runtime;
-  quickshell = inputs.quickshell.packages.${system}.default;
+  quickshell = inputs.self.packages.${system}.quickshell;
 in
 {
   config = lib.mkIf cfg.enable {

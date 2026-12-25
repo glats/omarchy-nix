@@ -40,8 +40,9 @@ Deviations from Omarchy are made only when technically unavoidable and are alway
 ### Experimental Quattro package boundary
 
 `packages.<system>.quattro-hyprland` is nixpkgs' own Hyprland 0.57.2, and
-`quattro-portals` and `quickshell` come from the same nixpkgs, so the compositor,
-the portal, the shell and the host's graphics drivers all share one glibc.
+`quattro-portals` and `quickshell` are that nixpkgs' own packages too, so the
+compositor, the portal, the shell and the host's graphics drivers share one
+glibc and every one of them substitutes from the binary cache.
 Both NixOS and Home Manager select these packages when `omarchy.quattro.enable`
 is set. The v3 package selection is unchanged.
 `checks.<system>.quattro-toolchain` asserts that shared glibc and the versions
