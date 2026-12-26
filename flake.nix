@@ -102,6 +102,8 @@
             monologue = (quattroPkgs system).callPackage ./packages/monologue.nix { };
             omarchy-screensaver = (quattroPkgs system).callPackage ./packages/omarchy-screensaver.nix { };
             omasnap = (quattroPkgs system).callPackage ./packages/omasnap.nix { };
+            omarchy-themes-backgrounds =
+              (quattroPkgs system).callPackage ./packages/omarchy-themes-backgrounds.nix { };
             quickshell = (quattroPkgs system).quickshell;
           };
         }) quattroSystems
