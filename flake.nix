@@ -94,6 +94,7 @@
             omawrite = (quattroPkgs system).callPackage ./packages/omawrite.nix { };
             omacalc = (quattroPkgs system).callPackage ./packages/omacalc.nix { };
             plain = (quattroPkgs system).callPackage ./packages/plain.nix { };
+            omacut = (quattroPkgs system).callPackage ./packages/omacut.nix { };
             quickshell = (quattroPkgs system).quickshell;
           };
         }) quattroSystems
