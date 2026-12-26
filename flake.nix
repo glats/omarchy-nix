@@ -90,6 +90,7 @@
             # app, so this one is namespaced; the binary and the desktop entry
             # still say folio.
             omarchy-folio = (quattroPkgs system).callPackage ./packages/folio.nix { };
+            omaview = (quattroPkgs system).callPackage ./packages/omaview.nix { };
             quickshell = (quattroPkgs system).quickshell;
           };
         }) quattroSystems
