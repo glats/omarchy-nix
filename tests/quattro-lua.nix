@@ -66,6 +66,14 @@ pkgs.runCommand "quattro-lua" { } ''
       echo "Launcher still execs the Arch path" >&2
       exit 1
     fi
+    # The lock command kills the screensaver before locking, and it matched
+    # Arch's path; it has to match the store binary the session runs, or the
+    # overlay survives the lock with the cursor still hidden.
+    lock=${runtime}/share/omarchy/bin/omarchy-system-lock
+    grep -qF "screensaver='[/]omarchy-screensaver'" "$lock" || {
+      echo "Lock command does not match the packaged screensaver" >&2
+      exit 1
+    }
     # omarchy-toggle-enabled and omarchy-shell are what the overlay checks for
     # the toggle and the lock, and they live in this tree.
     grep -qF 'share/omarchy/bin' "${runtime}/share/omarchy/bin/omarchy-launch-screensaver" || {

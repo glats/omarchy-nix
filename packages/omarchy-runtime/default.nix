@@ -70,15 +70,18 @@ stdenvNoCC.mkDerivation {
     substituteInPlace "$out/share/omarchy/shell/plugins/services/idle/Service.qml" \
       --replace-fail '"/usr/bin/python3"' '"${python3Env}/bin/python3"'
 
-    # The idle service stops the screensaver by matching the program it ran,
-    # which is Arch's /usr/lib path. The packaged overlay runs from the store,
-    # so match its name instead.
-    substituteInPlace "$out/share/omarchy/shell/plugins/services/idle/Service.qml" \
-      --replace-fail '[/]usr/lib/omarchy-screensaver/omarchy-screensaver' '[/]omarchy-screensaver'
-    # omarchy-debug-idle looks for the same Arch path to say whether the
-    # screensaver is running, so it needs the same substitution.
-    substituteInPlace "$out/share/omarchy/bin/omarchy-debug-idle" \
-      --replace-fail '[/]usr/lib/omarchy-screensaver/omarchy-screensaver' '[/]omarchy-screensaver'
+    # The idle service stops the screensaver, the lock command kills it before
+    # locking, and omarchy-debug-idle reports whether it runs, all by matching
+    # Arch's /usr/lib path. The packaged overlay runs from the store, so match
+    # its name instead; the leading [/] keeps the pattern from matching the
+    # launcher and keeps pkill from matching itself.
+    for file in \
+      "$out/share/omarchy/shell/plugins/services/idle/Service.qml" \
+      "$out/share/omarchy/bin/omarchy-debug-idle" \
+      "$out/share/omarchy/bin/omarchy-system-lock"; do
+      substituteInPlace "$file" \
+        --replace-fail '[/]usr/lib/omarchy-screensaver/omarchy-screensaver' '[/]omarchy-screensaver'
+    done
 
     # 4.6.3's launcher execs the Arch package under /usr/lib, which NixOS does
     # not have. Point it at the packaged overlay, and wrap it the way the other
