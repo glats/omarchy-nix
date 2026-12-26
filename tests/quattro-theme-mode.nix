@@ -1,0 +1,122 @@
+{ pkgs, lib, inputs }:
+
+# Runs the theme seed and select-once scripts against throwaway homes. Only this
+# proves the states a real machine reaches, in order:
+#
+#   1. a fresh install, where the theme is written as real writable files;
+#   2. a rebuild, where the user's own colour edit survives;
+#   3. an upgrade from the generation whose theme files were store links;
+#   4. a machine whose theme directory is a dotfiles link;
+#   5. the first selection, which applies glats and records its name;
+#   6. every later activation, which must leave the user's chosen theme alone;
+#   7. a migration that keeps the name but lost the theme files the switch
+#      reads, which is exactly what de-declaring the old store links leaves.
+let
+  runtime = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.omarchy-runtime;
+  theme = import ../modules/home-manager/lib/quattro-theme-glats.nix {
+    inherit lib pkgs;
+    # The fork's own copy of the consumer's glats palette, which is what the
+    # generator renders for this theme.
+    palette = (import ../modules/custom-base16-schemes.nix).glats.palette;
+    backgrounds = ../config/themes/glats/backgrounds/0-black.png;
+  };
+  themeConfig = import ../modules/home-manager/lib/quattro-theme-config.nix { inherit pkgs lib; };
+  seed = themeConfig.seedScript {
+    files = theme.files;
+    themeName = theme.themeName;
+    themesPath = "$HOME/.config/omarchy/themes";
+  };
+  seedCurrent = themeConfig.seedCurrentScript { themeName = theme.themeName; };
+  stubs = pkgs.runCommand "quattro-theme-mode-stubs" { } ''
+    mkdir -p "$out/bin"
+    for command in hyprctl omarchy-shell gsettings dconf owe systemctl notify-send; do
+      printf '#!/bin/sh\nexit 0\n' >"$out/bin/$command"
+      chmod +x "$out/bin/$command"
+    done
+  '';
+in
+pkgs.runCommand "quattro-theme-mode" { nativeBuildInputs = [ pkgs.bash ]; } ''
+  set -euo pipefail
+
+  fail() {
+    echo "FAIL: $*" >&2
+    exit 1
+  }
+  themeOf() { echo "$HOME/.config/omarchy/themes/${theme.themeName}"; }
+  stateOf() { echo "$HOME/.local/state/omarchy/current"; }
+
+  # 1. Fresh: real files, whatever the umask, and the palette the consumer's
+  # config.colorScheme holds.
+  export HOME=$(mktemp -d)
+  ${seed}
+  theme=$(themeOf)
+  [[ -f $theme/colors.toml && ! -L $theme/colors.toml && -w $theme/colors.toml ]] ||
+    fail "the theme was not seeded as a writable file"
+  [[ -f $theme/hyprland.lua ]] || fail "the theme has no hyprland.lua"
+  [[ -f $theme/backgrounds/0-glats.png ]] || fail "the theme has no background"
+  for line in 'background = "#000000"' 'foreground = "#e0e0e0"' 'accent = "#1a8fff"' 'muted = "#767676"' 'red = "#f2201f"'; do
+    grep -qxF "$line" "$theme/colors.toml" || fail "the theme lost $line"
+  done
+  # The keys 4.6.3 needs and the old five-key file could not carry.
+  for key in mode selection dark_foreground light_foreground lighter_background bright_foreground brown orange; do
+    grep -q "^$key = " "$theme/colors.toml" || fail "the theme is missing $key"
+  done
+
+  # 2. A colour the user edited is theirs.
+  printf 'accent = "#abcdef"\n' >"$theme/colors.toml"
+  ${seed}
+  grep -qxF 'accent = "#abcdef"' "$theme/colors.toml" || fail "seeding overwrote the user's edit"
+
+  # 3. A store link from the generation that declared these files is Home
+  # Manager's, and yields to the current definition.
+  ln -sfn /nix/store/00000000000000000000000000000000-gone/colors.toml "$theme/colors.toml"
+  ${seed}
+  [[ ! -L $theme/colors.toml ]] || fail "a store link survived seeding"
+  grep -qxF 'background = "#000000"' "$theme/colors.toml" || fail "a store link was not reseeded"
+
+  # 4. A linked theme directory is replaced, not written through: the files in
+  # it are the user's, but they are not a theme this module can maintain.
+  rm -rf "$theme"
+  mkdir -p "$HOME/dotfiles/glats"
+  ln -s "$HOME/dotfiles/glats" "$theme"
+  ${seed}
+  [[ ! -L $theme ]] || fail "the theme directory is still a link"
+  [[ -f $theme/colors.toml ]] || fail "replacing the link lost the theme"
+
+  # 5. The first selection applies the theme and records the name the switch
+  # reads. Headless, so no session is involved.
+  export OMARCHY_PATH=${runtime}/share/omarchy
+  export PATH=${stubs}/bin:${runtime}/share/omarchy/bin:${lib.makeBinPath [
+    pkgs.bash
+    pkgs.coreutils
+    pkgs.findutils
+    pkgs.gawk
+    pkgs.gnugrep
+    pkgs.gnused
+    pkgs.jq
+    pkgs.util-linux
+  ]}
+  unset DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR HYPRLAND_INSTANCE_SIGNATURE WAYLAND_DISPLAY DISPLAY
+  export OMARCHY_THEME_HEADLESS=1
+  ${seedCurrent}
+  state=$(stateOf)
+  [[ $(cat $state/theme.name) == ${theme.themeName} ]] || fail "the first selection did not record the theme name"
+  grep -qxF 'background = "#000000"' "$state/theme/colors.toml" || fail "the first selection staged no palette"
+  [[ -f $state/theme/hyprland.lua ]] || fail "the first selection rendered no hyprland.lua"
+  [[ -f $state/theme/ghostty.conf ]] || fail "the first selection rendered no terminal theme"
+  [[ -f $state/theme/backgrounds/0-glats.png ]] || fail "the first selection staged no background"
+
+  # 6. Every later activation leaves what the user picked alone, even when it
+  # is a different theme.
+  printf 'tokyo-night\n' >"$state/theme.name"
+  ${seedCurrent}
+  [[ $(cat $state/theme.name) == tokyo-night ]] || fail "a later activation reselected over the user's theme"
+
+  # 7. De-declaring the old store links leaves the name but no files. That
+  # machine still needs the theme, so the condition is the files, not the name.
+  rm -rf "$state/theme"
+  ${seedCurrent}
+  [[ -f $state/theme/colors.toml ]] || fail "a machine that lost its theme files was not reseeded"
+
+  touch "$out"
+''

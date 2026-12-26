@@ -92,30 +92,37 @@ in
     home.activation.seedShellSettings = lib.mkIf cfg.shell.persistSettings (
       lib.hm.dag.entryAfter [ "linkGeneration" ] "run ${seedSettings}"
     );
-    home.file.".local/state/omarchy/current/theme/shell.toml".source = style;
-    home.file.".local/state/omarchy/current/theme/colors.toml".text = ''
-      foreground = "#${config.colorScheme.palette.base05}"
-      background = "#${config.colorScheme.palette.base00}"
-      accent = "#${config.colorScheme.palette.base0D}"
-      muted = "#${config.colorScheme.palette.base03}"
-      red = "#${config.colorScheme.palette.base08}"
-    '';
-    home.file.".local/state/omarchy/current/theme/hyprland.lua".text = ''
-      hl.config({
-        general = {
-          col = {
-            active_border = "rgba(${config.colorScheme.palette.base0D}aa)",
-            inactive_border = "rgba(${config.colorScheme.palette.base01}aa)",
+    # With Omarchy owning the theme, the switch writes these three, so Home
+    # Manager must not keep them: a store link here would put the palette back
+    # on every activation and the shell would follow a theme that no longer
+    # runs. Rolling this back is safe because consumers set backupFileExtension,
+    # so a real file the switch wrote is moved aside instead of failing.
+    home.file = lib.mkIf (!cfg.theme.enable) {
+      ".local/state/omarchy/current/theme/shell.toml".source = style;
+      ".local/state/omarchy/current/theme/colors.toml".text = ''
+        foreground = "#${config.colorScheme.palette.base05}"
+        background = "#${config.colorScheme.palette.base00}"
+        accent = "#${config.colorScheme.palette.base0D}"
+        muted = "#${config.colorScheme.palette.base03}"
+        red = "#${config.colorScheme.palette.base08}"
+      '';
+      ".local/state/omarchy/current/theme/hyprland.lua".text = ''
+        hl.config({
+          general = {
+            col = {
+              active_border = "rgba(${config.colorScheme.palette.base0D}aa)",
+              inactive_border = "rgba(${config.colorScheme.palette.base01}aa)",
+            },
           },
-        },
-        group = {
-          col = {
-            border_active = "rgba(${config.colorScheme.palette.base0D}aa)",
-            border_inactive = "rgba(${config.colorScheme.palette.base01}aa)",
+          group = {
+            col = {
+              border_active = "rgba(${config.colorScheme.palette.base0D}aa)",
+              border_inactive = "rgba(${config.colorScheme.palette.base01}aa)",
+            },
           },
-        },
-      })
-    '';
+        })
+      '';
+    };
 
     # The shell background reads the state link while hyprlock reads the
     # config link, so adopt the current background once and keep the config

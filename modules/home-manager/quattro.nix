@@ -31,6 +31,7 @@ in
   imports = [
     (import ./hyprland-lua.nix inputs)
     (import ./quattro-theme.nix)
+    (import ./quattro-theme-mode.nix inputs)
     (import ./quattro-shell.nix inputs)
   ];
 

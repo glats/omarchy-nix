@@ -138,6 +138,11 @@
             lib = (quattroPkgs system).lib;
             inherit inputs;
           };
+          value.quattro-theme-mode = import ./tests/quattro-theme-mode.nix {
+            pkgs = quattroPkgs system;
+            lib = (quattroPkgs system).lib;
+            inherit inputs;
+          };
         }) quattroSystems
       );
 

@@ -683,6 +683,41 @@ lib: {
             default = { };
             description = "Opt-in native Quickshell configuration.";
           };
+          theme = lib.mkOption {
+            type = lib.types.submodule {
+              options = {
+                enable = lib.mkEnableOption "Omarchy-owned theme switching";
+                name = lib.mkOption {
+                  type = lib.types.str;
+                  default = "glats";
+                  description = ''
+                    The theme Omarchy switches to, installed as a writable
+                    4.6.3 theme under ~/.config/omarchy/themes. It is selected
+                    once, and the selection — not this option — decides what the
+                    desktop shows afterwards. `omarchy-theme-reset` selects it
+                    again.
+                  '';
+                };
+                wallpapers = lib.mkOption {
+                  type = lib.types.bool;
+                  default = true;
+                  description = ''
+                    Install the official theme stills and point
+                    OMARCHY_PACKAGED_THEMES_PATH at them. Upstream keeps them
+                    outside its runtime tree, so without this a theme switch has
+                    its background drawn from the palette instead.
+                  '';
+                };
+              };
+            };
+            default = { };
+            description = ''
+              Opt-in Omarchy-owned theming: Home Manager stops writing the files
+              inside ~/.local/state/omarchy/current/theme, seeds the configured
+              theme once, and leaves the switch to Omarchy at runtime. Off, the
+              theme stays Nix-owned and a switch does not survive activation.
+            '';
+          };
         };
       };
       default = { };

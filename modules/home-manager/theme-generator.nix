@@ -29,7 +29,17 @@ inputs:
 let
   themes = import ../themes.nix;
   customSchemes = import ../custom-base16-schemes.nix;
-  themeNames = builtins.attrNames themes;
+
+  # With Omarchy owning the theme, every directory under
+  # ~/.config/omarchy/themes is overlaid on the packaged theme of that name
+  # before the templates render. A generated v3 file there would therefore win
+  # over the 4.6.3 theme it is named after: the colours would be right but the
+  # file shape would be the old one, and the theme's own hyprland.lua would be
+  # replaced by a generated hyprland.conf it never reads. Upstream's themes stay
+  # untouched, and glats is installed from the theme module instead.
+  omarchyOwnsTheme = config.omarchy.quattro.theme.enable or false;
+  themeNames =
+    if omarchyOwnsTheme then [ ] else builtins.attrNames themes;
 
   # Some themes share a directory in `config/themes/` (e.g. rose-pine-dawn
   # reuses the rose-pine assets for backgrounds and extras).
@@ -438,22 +448,26 @@ in
 {
   home.file = allThemeFiles;
 
-  # Create initial symlink to current theme
-  home.activation.omarchy-theme-symlink = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    THEME_SYMLINK="$HOME/.config/omarchy/current/theme"
-    THEME_NAME_FILE="$HOME/.config/omarchy/current/theme.name"
-    CURRENT_THEME="${config.omarchy.theme}"
+  # Create initial symlink to current theme. With Omarchy owning the theme, the
+  # state directory is what the switch and the apps read, and a stale
+  # ~/.config/omarchy/current/theme link would keep v3 readers on the old path.
+  home.activation.omarchy-theme-symlink = lib.mkIf (!omarchyOwnsTheme) (
+    lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      THEME_SYMLINK="$HOME/.config/omarchy/current/theme"
+      THEME_NAME_FILE="$HOME/.config/omarchy/current/theme.name"
+      CURRENT_THEME="${config.omarchy.theme}"
 
-    mkdir -p "$(dirname "$THEME_SYMLINK")"
+      mkdir -p "$(dirname "$THEME_SYMLINK")"
 
-    # Only create symlink if it doesn't exist (don't override user's selection)
-    if [[ ! -L "$THEME_SYMLINK" ]]; then
-      $DRY_RUN_CMD ln -sf "$HOME/.config/omarchy/themes/$CURRENT_THEME" "$THEME_SYMLINK"
-    fi
+      # Only create symlink if it doesn't exist (don't override user's selection)
+      if [[ ! -L "$THEME_SYMLINK" ]]; then
+        $DRY_RUN_CMD ln -sf "$HOME/.config/omarchy/themes/$CURRENT_THEME" "$THEME_SYMLINK"
+      fi
 
-    # Write theme.name so the lua selector can find user custom backgrounds
-    if [[ ! -f "$THEME_NAME_FILE" ]]; then
-      printf '%s\n' "$CURRENT_THEME" > "$THEME_NAME_FILE"
-    fi
-  '';
+      # Write theme.name so the lua selector can find user custom backgrounds
+      if [[ ! -f "$THEME_NAME_FILE" ]]; then
+        printf '%s\n' "$CURRENT_THEME" > "$THEME_NAME_FILE"
+      fi
+    ''
+  );
 }
