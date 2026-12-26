@@ -98,6 +98,7 @@
             signed = (quattroPkgs system).callPackage ./packages/signed.nix { };
             hype = (quattroPkgs system).callPackage ./packages/hype.nix { };
             monologue = (quattroPkgs system).callPackage ./packages/monologue.nix { };
+            omarchy-screensaver = (quattroPkgs system).callPackage ./packages/omarchy-screensaver.nix { };
             omasnap = (quattroPkgs system).callPackage ./packages/omasnap.nix { };
             quickshell = (quattroPkgs system).quickshell;
           };
