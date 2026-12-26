@@ -53,11 +53,13 @@ stdenv.mkDerivation rec {
     tesseract
   ];
 
-  cmakeFlags = [
-    "-DCMAKE_BUILD_TYPE=Release"
-    # The smoke suite drives a real compositor session and is not part of a
-    # package build; the app is what ships.
-    "-DBUILD_TESTING=OFF"
+  cmakeFlags = [ "-DCMAKE_BUILD_TYPE=Release" ];
+
+  # enable_testing() in the CMakeLists is unconditional, so the test binary and
+  # the stitcher would be compiled too. Only the app is packaged.
+  buildFlags = [
+    "--target"
+    "omasnap"
   ];
 
   # The protocols the CMakeLists generates code from are named by absolute
@@ -81,20 +83,11 @@ stdenv.mkDerivation rec {
     }"
   ];
 
-  installPhase = ''
-    runHook preInstall
-
-    install -Dm755 omasnap "$out/bin/omasnap"
+  # The install rules cover the binary, the desktop entry, the icon and the
+  # bundled font licences; Arch adds the project's own README and LICENSE.
+  postInstall = ''
     install -Dm644 ${src}/LICENSE "$out/share/licenses/omasnap/LICENSE"
     install -Dm644 ${src}/README.md "$out/share/doc/omasnap/README.md"
-    install -Dm644 ${src}/omasnap.desktop "$out/share/applications/omasnap.desktop"
-    install -Dm644 ${src}/omasnap.svg "$out/share/icons/hicolor/scalable/apps/omasnap.svg"
-    install -Dm644 ${src}/assets/OFL.txt "$out/share/licenses/omasnap/Neucha-OFL.txt"
-    for licence in JetBrainsMono-OFL.txt Inter-OFL.txt Lucide-ISC.txt; do
-      install -Dm644 ${src}/assets/$licence "$out/share/licenses/omasnap/$licence"
-    done
-
-    runHook postInstall
   '';
 
   meta = {
