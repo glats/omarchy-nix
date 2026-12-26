@@ -81,5 +81,21 @@ pkgs.runCommand "quattro-lua" { } ''
   gi.require_version("GLibUnix", "2.0")
   from gi.repository import Gio, GLibUnix
   ' || { echo "Idle helper interpreter cannot import its bindings" >&2; exit 1; }
+
+    # bin/omarchy-shell talks to the running shell over its socket with socat
+    # and only recognises socat's own connect error, so a missing socat is
+    # reported as "omarchy-shell is not responding" and every bar, dock and
+    # exec-form bind fails. The wrapper must carry it, along with the two
+    # commands the autostart and the QR capture call.
+    shell=${runtime}/share/omarchy/bin/omarchy-shell
+    runtime_path=$(grep -o '/nix/store/[^":]*/bin' "$shell" | tr '\n' ':')
+    test -n "$runtime_path" || { echo "omarchy-shell wrapper carries no PATH" >&2; exit 1; }
+    for cmd in socat wl-clip-persist zbarimg; do
+      PATH=$runtime_path command -v "$cmd" >/dev/null || {
+        echo "runtime PATH cannot resolve $cmd" >&2
+        exit 1
+      }
+    done
+
     touch "$out"
 ''

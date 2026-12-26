@@ -67,16 +67,28 @@
                 ./packages/omarchy-runtime
                 {
                   source = omarchy-quattro;
-                  runtimeDependencies = with (quattroPkgs system); [
-                    coreutils
-                    findutils
-                    gawk
-                    gnugrep
-                    gnused
-                    jq
-                    systemd
-                    util-linux
-                  ];
+                  runtimeDependencies =
+                    with (quattroPkgs system);
+                    [
+                      coreutils
+                      findutils
+                      gawk
+                      gnugrep
+                      gnused
+                      jq
+                      systemd
+                      util-linux
+
+                      # bin/omarchy-shell talks to the running shell over its own
+                      # socket with socat before falling back to qs ipc, and treats
+                      # a missing socat as "not responding" because it only
+                      # recognises socat's own connect error. default/hypr's
+                      # autostart also runs wl-clip-persist, and omarchy-capture-qr
+                      # pipes through zbarimg.
+                      socat
+                      wl-clip-persist
+                      zbar
+                    ];
                 };
             quickshell = (quattroPkgs system).quickshell;
           };
