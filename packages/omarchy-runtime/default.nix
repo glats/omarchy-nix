@@ -101,6 +101,19 @@ stdenvNoCC.mkDerivation {
       --prefix PATH : "$out/share/omarchy/bin" \
       --prefix PATH : "${lib.makeBinPath [ omasnap ]}"
 
+    # A theme copied out of an immutable tree keeps that tree's modes, so a
+    # directory in it arrives 0555 and the next switch's `rm -rf` cannot empty
+    # it. The switch then leaves the old theme in place and still reports
+    # success. Both staging and the swap remove a tree that may have come from
+    # the store, so hand each one back to its owner first.
+    substituteInPlace "$out/share/omarchy/bin/omarchy-theme-set" \
+      --replace-fail 'rm -rf "$NEXT_THEME_PATH"' \
+      'chmod -R u+w "$NEXT_THEME_PATH" 2>/dev/null || true
+    rm -rf "$NEXT_THEME_PATH"' \
+      --replace-fail 'rm -rf "$CURRENT_THEME_PATH"' \
+      'chmod -R u+w "$CURRENT_THEME_PATH" 2>/dev/null || true
+    rm -rf "$CURRENT_THEME_PATH"'
+
     # Upstream's file manager is the Arch package `folio`; nixpkgs' `folio` is a
     # markdown notes app, so SUPER+SHIFT+F opened nothing. Open nautilus, which
     # the profile ships, from both the plain and the cwd launcher.
