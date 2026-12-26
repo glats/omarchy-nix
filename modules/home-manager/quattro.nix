@@ -9,6 +9,7 @@ let
   cfg = config.omarchy.quattro;
   system = pkgs.stdenv.hostPlatform.system;
   runtime = inputs.self.packages.${system}.omarchy-runtime;
+  speedtest = inputs.self.packages.${system}.omarchy-speedtest;
   quickshell = inputs.self.packages.${system}.quickshell;
   runtimePath = "${config.home.homeDirectory}/.local/share/omarchy/quattro";
 in
@@ -37,14 +38,19 @@ in
       pkgs.socat
       pkgs.wl-clip-persist
       pkgs.zbar
+      speedtest
     ];
     home.sessionPath = [ "${runtimePath}/bin" ];
     home.sessionVariables.OMARCHY_PATH = runtimePath;
     home.sessionVariables.OMARCHY_SHELL_IPC_TIMEOUT = "2s";
+    # Upstream's network speed test panel expects the client at Arch's
+    # /usr/lib/omarchy/speedtest; point the launcher at the packaged binary.
+    home.sessionVariables.OMARCHY_SPEEDTEST_BINARY = "${speedtest}/bin/omarchy-speedtest";
 
     xdg.configFile."environment.d/90-omarchy-quattro.conf".text = ''
       OMARCHY_PATH=${runtimePath}
       OMARCHY_SHELL_IPC_TIMEOUT=2s
+      OMARCHY_SPEEDTEST_BINARY=${speedtest}/bin/omarchy-speedtest
       PATH=${runtimePath}/bin:$PATH
     '';
   };

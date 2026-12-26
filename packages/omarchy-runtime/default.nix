@@ -46,6 +46,20 @@ stdenvNoCC.mkDerivation {
     substituteInPlace "$out/share/omarchy/bin/omarchy-reminder" \
       --replace-fail 'systemd-run --user --quiet --collect --on-active' 'systemd-run --user --quiet --collect --setenv=PATH="$PATH" --on-active'
 
+    # 4.6.3's own scripts hardcode Arch's /usr/bin/python3, which NixOS does not
+    # have, so the agents panel's collectors (omarchy-agent-usage-*,
+    # omarchy-agent-account-state) and every other Python helper died on exec.
+    # Point all of them at the interpreter this package was built with; their
+    # imports are the standard library, plus PyGObject for the three that use gi.
+    patchShebangs --build "$out/share/omarchy/bin"
+    for script in "$out/share/omarchy"/bin/*; do
+      case $(head -1 "$script") in
+        "#!/usr/bin/python3" | "#!/usr/bin/env python3")
+          substituteInPlace "$script" --replace-fail "$(head -1 "$script")" "#!${python3Env}/bin/python3"
+          ;;
+      esac
+    done
+
     # The idle service reads its D-Bus ScreenSaver helper from /usr/bin/python3,
     # which NixOS does not have, so run the interpreter this package was built
     # with, carrying the bindings that helper imports. Otherwise it exits with

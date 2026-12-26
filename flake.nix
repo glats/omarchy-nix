@@ -62,34 +62,30 @@
           value = {
             quattro-hyprland = (quattroPkgs system).hyprland;
             quattro-portals = (quattroPkgs system).xdg-desktop-portal-hyprland;
-            omarchy-runtime =
-              (quattroPkgs system).callPackage
-                ./packages/omarchy-runtime
-                {
-                  source = omarchy-quattro;
-                  runtimeDependencies =
-                    with (quattroPkgs system);
-                    [
-                      coreutils
-                      findutils
-                      gawk
-                      gnugrep
-                      gnused
-                      jq
-                      systemd
-                      util-linux
+            omarchy-runtime = (quattroPkgs system).callPackage ./packages/omarchy-runtime {
+              source = omarchy-quattro;
+              runtimeDependencies = with (quattroPkgs system); [
+                coreutils
+                findutils
+                gawk
+                gnugrep
+                gnused
+                jq
+                systemd
+                util-linux
 
-                      # bin/omarchy-shell talks to the running shell over its own
-                      # socket with socat before falling back to qs ipc, and treats
-                      # a missing socat as "not responding" because it only
-                      # recognises socat's own connect error. default/hypr's
-                      # autostart also runs wl-clip-persist, and omarchy-capture-qr
-                      # pipes through zbarimg.
-                      socat
-                      wl-clip-persist
-                      zbar
-                    ];
-                };
+                # bin/omarchy-shell talks to the running shell over its own
+                # socket with socat before falling back to qs ipc, and treats
+                # a missing socat as "not responding" because it only
+                # recognises socat's own connect error. default/hypr's
+                # autostart also runs wl-clip-persist, and omarchy-capture-qr
+                # pipes through zbarimg.
+                socat
+                wl-clip-persist
+                zbar
+              ];
+            };
+            omarchy-speedtest = (quattroPkgs system).callPackage ./packages/omarchy-speedtest.nix { };
             quickshell = (quattroPkgs system).quickshell;
           };
         }) quattroSystems
