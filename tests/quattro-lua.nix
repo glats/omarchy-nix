@@ -46,23 +46,40 @@ assert builtins.all fromRuntime [
 ];
 assert toString overridden."hypr/monitors.lua".source == toString userMonitors;
 pkgs.runCommand "quattro-lua" { } ''
-  a=${runtime}/share/omarchy/default/hypr/autostart.lua
-  for command in omarchy-provision-first-run omarchy-launch-shell; do
-    if grep -qF "$command" "$a"; then
-      echo "Unexpected Lua autostart: $command" >&2
+    a=${runtime}/share/omarchy/default/hypr/autostart.lua
+    for command in omarchy-provision-first-run omarchy-launch-shell; do
+      if grep -qF "$command" "$a"; then
+        echo "Unexpected Lua autostart: $command" >&2
+        exit 1
+      fi
+    done
+    grep -qF omarchy-hyprland-monitor-watch "$a"
+
+    # The launcher opens ordinary toplevels, so their class needs these rules to
+    # go fullscreen over the bar. Upstream dropped them with its own launcher.
+    s=${runtime}/share/omarchy/default/hypr/apps/system.lua
+    for rule in 'fullscreen = true' 'float = true' 'animation = "slide"'; do
+      grep -qF "o.window(\"org.omarchy.screensaver\", { $rule })" "$s" || {
+        echo "Missing screensaver window rule: $rule" >&2
+        exit 1
+      }
+    done
+
+    # The idle service runs screensaver.py to own org.freedesktop.ScreenSaver for
+    # app inhibits (video, calls). It imports PyGObject and the Gio/GLibUnix
+    # typelibs, so a bare interpreter exits before owning the name.
+    idle=${runtime}/share/omarchy/shell/plugins/services/idle
+    if grep -qF '"/usr/bin/python3"' "$idle/Service.qml"; then
+      echo "Idle service still runs the helper with /usr/bin/python3" >&2
       exit 1
     fi
-  done
-  grep -qF omarchy-hyprland-monitor-watch "$a"
-
-  # The launcher opens ordinary toplevels, so their class needs these rules to
-  # go fullscreen over the bar. Upstream dropped them with its own launcher.
-  s=${runtime}/share/omarchy/default/hypr/apps/system.lua
-  for rule in 'fullscreen = true' 'float = true' 'animation = "slide"'; do
-    grep -qF "o.window(\"org.omarchy.screensaver\", { $rule })" "$s" || {
-      echo "Missing screensaver window rule: $rule" >&2
-      exit 1
-    }
-  done
-  touch "$out"
+    py=$(grep -o '"/nix/store/[^"]*/bin/python3"' "$idle/Service.qml" | tr -d '"' | head -n1)
+    test -n "$py" || { echo "Idle service has no wrapped interpreter" >&2; exit 1; }
+    env -i "$py" -c '
+  import gi
+  gi.require_version("Gio", "2.0")
+  gi.require_version("GLibUnix", "2.0")
+  from gi.repository import Gio, GLibUnix
+  ' || { echo "Idle helper interpreter cannot import its bindings" >&2; exit 1; }
+    touch "$out"
 ''

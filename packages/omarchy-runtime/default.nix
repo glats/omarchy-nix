@@ -6,6 +6,11 @@
   source,
   runtimeDependencies ? [ ],
 }:
+let
+  # The idle service's D-Bus ScreenSaver helper imports PyGObject and the Gio
+  # and GLibUnix typelibs, which plain python3 does not carry.
+  python3Env = python3.withPackages (ps: [ ps.pygobject3 ]);
+in
 stdenvNoCC.mkDerivation {
   pname = "omarchy-runtime";
   version = lib.strings.fileContents "${source}/version";
@@ -43,9 +48,11 @@ stdenvNoCC.mkDerivation {
 
     # The idle service reads its D-Bus ScreenSaver helper from /usr/bin/python3,
     # which NixOS does not have, so run the interpreter this package was built
-    # with.
+    # with, carrying the bindings that helper imports. Otherwise it exits with
+    # ModuleNotFoundError before it can own org.freedesktop.ScreenSaver, and app
+    # inhibits (video, calls) never reach the idle service.
     substituteInPlace "$out/share/omarchy/shell/plugins/services/idle/Service.qml" \
-      --replace-fail '"/usr/bin/python3"' '"${python3}/bin/python3"'
+      --replace-fail '"/usr/bin/python3"' '"${python3Env}/bin/python3"'
 
     # The idle service stops the screensaver by matching the program it ran.
     substituteInPlace "$out/share/omarchy/shell/plugins/services/idle/Service.qml" \
