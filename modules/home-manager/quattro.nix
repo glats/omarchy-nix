@@ -19,6 +19,11 @@ let
     "omaview"
     "omawrite"
     "omacalc"
+    "plain"
+    "omacut"
+    "signed"
+    "hype"
+    "monologue"
   ];
   runtimePath = "${config.home.homeDirectory}/.local/share/omarchy/quattro";
 in
