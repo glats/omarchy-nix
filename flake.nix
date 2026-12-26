@@ -86,6 +86,10 @@
               ];
             };
             omarchy-speedtest = (quattroPkgs system).callPackage ./packages/omarchy-speedtest.nix { };
+            # Omarchy's apps. nixpkgs ships its own unrelated `folio`, a notes
+            # app, so this one is namespaced; the binary and the desktop entry
+            # still say folio.
+            omarchy-folio = (quattroPkgs system).callPackage ./packages/folio.nix { };
             quickshell = (quattroPkgs system).quickshell;
           };
         }) quattroSystems
