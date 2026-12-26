@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+
+# omarchy:summary=Launch Files
+
+# Upstream's file manager is the Arch package `folio`, which nixpkgs does not
+# carry: `pkgs.folio` there is a markdown notes app. Open the GNOME file
+# manager the profile ships instead.
+exec setsid uwsm-app -- nautilus "$@"

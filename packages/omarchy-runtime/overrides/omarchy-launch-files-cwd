@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+
+# omarchy:summary=Launch Files in the active terminal's current directory
+
+# See omarchy-launch-files: `folio` is Arch's file manager, not nixpkgs'. Pass
+# the directory the launched terminal should start in.
+dir=$(omarchy-cmd-terminal-cwd) || exit 1
+exec setsid uwsm-app -- nautilus "$dir"

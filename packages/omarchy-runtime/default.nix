@@ -88,6 +88,14 @@ stdenvNoCC.mkDerivation {
     cp ${./overrides/omarchy-capture-screenshot} "$out/share/omarchy/bin/omarchy-capture-screenshot"
     chmod +x "$out/share/omarchy/bin/omarchy-capture-screenshot"
 
+    # Upstream's file manager is the Arch package `folio`; nixpkgs' `folio` is a
+    # markdown notes app, so SUPER+SHIFT+F opened nothing. Open nautilus, which
+    # the profile ships, from both the plain and the cwd launcher.
+    cp ${./overrides/omarchy-launch-files} "$out/share/omarchy/bin/omarchy-launch-files"
+    cp ${./overrides/omarchy-launch-files-cwd} "$out/share/omarchy/bin/omarchy-launch-files-cwd"
+    chmod +x "$out/share/omarchy/bin/omarchy-launch-files" \
+      "$out/share/omarchy/bin/omarchy-launch-files-cwd"
+
     # Upstream intentionally relies on Arch's ambient PATH. Keep the source
     # scripts unchanged, but make the shell entrypoint, IPC client, and restart
     # helper resolve their Nix-provided executables deterministically. The
