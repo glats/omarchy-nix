@@ -59,6 +59,12 @@ stdenvNoCC.mkDerivation {
     mkdir -p "$out/share/omarchy/default/foot"
     cp ${./overrides/foot.ini} "$out/share/omarchy/default/foot/screensaver.ini"
 
+    # Upstream dropped the screensaver's window rules together with the
+    # terminal launcher this fork still runs, whose windows are ordinary
+    # toplevels. Without them it opens as a normal window under the bar, so
+    # put upstream's rules back for the class the launcher sets.
+    cat ${./overrides/screensaver.lua} >> "$out/share/omarchy/default/hypr/apps/system.lua"
+
     # Hyprland launches the screensaver terminal with the legacy bin first on
     # PATH, so run the runtime's screensaver script by absolute path. hyprctl
     # joins its arguments, so the classic exec fallback must pass one string.

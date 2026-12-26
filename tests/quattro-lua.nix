@@ -54,5 +54,15 @@ pkgs.runCommand "quattro-lua" { } ''
     fi
   done
   grep -qF omarchy-hyprland-monitor-watch "$a"
+
+  # The launcher opens ordinary toplevels, so their class needs these rules to
+  # go fullscreen over the bar. Upstream dropped them with its own launcher.
+  s=${runtime}/share/omarchy/default/hypr/apps/system.lua
+  for rule in 'fullscreen = true' 'float = true' 'animation = "slide"'; do
+    grep -qF "o.window(\"org.omarchy.screensaver\", { $rule })" "$s" || {
+      echo "Missing screensaver window rule: $rule" >&2
+      exit 1
+    }
+  done
   touch "$out"
 ''
