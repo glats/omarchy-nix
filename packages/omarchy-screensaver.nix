@@ -54,6 +54,10 @@ rustPlatform.buildRustPackage rec {
   postInstall = ''
     install -Dm755 "$out/bin/omarchy-launch-screensaver" \
       "$out/lib/omarchy-screensaver/omarchy-screensaver"
+    # Arch installs the binary only under /usr/lib for the launcher to exec. A
+    # bin/ copy would shadow the session's omarchy-launch-screensaver, which is
+    # what honours the screensaver-off toggle and force, so drop it.
+    rm -r "$out/bin"
     install -Dm644 ${src}/LICENSE "$out/share/licenses/omarchy-screensaver/LICENSE"
     install -Dm644 ${src}/README.md "$out/share/doc/omarchy-screensaver/README.md"
   '';
