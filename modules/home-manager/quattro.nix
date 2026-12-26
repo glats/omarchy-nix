@@ -27,7 +27,17 @@ in
       recursive = true;
     };
 
-    home.packages = [ quickshell ];
+    # The compositor's own PATH decides what an exec-form bind and the
+    # autostart's commands reach, and it inherits the session PATH from this
+    # profile. bin/omarchy-shell needs socat for its socket before it falls back
+    # to qs ipc, default/hypr's autostart runs wl-clip-persist, and
+    # omarchy-capture-qr pipes through zbarimg.
+    home.packages = [
+      quickshell
+      pkgs.socat
+      pkgs.wl-clip-persist
+      pkgs.zbar
+    ];
     home.sessionPath = [ "${runtimePath}/bin" ];
     home.sessionVariables.OMARCHY_PATH = runtimePath;
     home.sessionVariables.OMARCHY_SHELL_IPC_TIMEOUT = "2s";
