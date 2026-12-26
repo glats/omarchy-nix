@@ -12,10 +12,9 @@ let
   speedtest = inputs.self.packages.${system}.omarchy-speedtest;
   quickshell = inputs.self.packages.${system}.quickshell;
   # Upstream's own apps. The keybindings and the file associations name them by
-  # the commands they install (folio, omaview, omawrite, omacalc), so they have
+  # the commands they install (omaview, omawrite, omacalc), so they have
   # to be on the session PATH; nothing here writes the MIME defaults.
   apps = map (name: inputs.self.packages.${system}.${name}) [
-    "omarchy-folio"
     "omaview"
     "omawrite"
     "omacalc"
@@ -49,6 +48,7 @@ in
     # to qs ipc, default/hypr's autostart runs wl-clip-persist, and
     # omarchy-capture-qr pipes through zbarimg.
     home.packages = [
+      inputs.self.packages.${system}.omarchy-folio
       quickshell
       pkgs.socat
       pkgs.wl-clip-persist

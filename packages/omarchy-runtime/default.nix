@@ -114,14 +114,6 @@ stdenvNoCC.mkDerivation {
       'chmod -R u+w "$CURRENT_THEME_PATH" 2>/dev/null || true
     rm -rf "$CURRENT_THEME_PATH"'
 
-    # Upstream's file manager is the Arch package `folio`; nixpkgs' `folio` is a
-    # markdown notes app, so SUPER+SHIFT+F opened nothing. Open nautilus, which
-    # the profile ships, from both the plain and the cwd launcher.
-    cp ${./overrides/omarchy-launch-files} "$out/share/omarchy/bin/omarchy-launch-files"
-    cp ${./overrides/omarchy-launch-files-cwd} "$out/share/omarchy/bin/omarchy-launch-files-cwd"
-    chmod +x "$out/share/omarchy/bin/omarchy-launch-files" \
-      "$out/share/omarchy/bin/omarchy-launch-files-cwd"
-
     # Upstream's version of this resets gtk-theme and icon-theme to Adwaita on
     # every switch. Here both are Nix's: a consumer declares gtk.theme and
     # gtk.iconTheme and Home Manager writes them on every activation, so the

@@ -639,14 +639,12 @@ lib: {
             };
             default = { };
             description = ''
-              Packages Omarchy's apps: Files, Viewer, Write, Calculator, Plain,
-              Cut, Signed, Hype and Monologue. Files is exposed as
-              `omarchy-folio`, because nixpkgs' own `folio` is an unrelated
-              notes app; its binary, desktop entry and xdg-desktop-portal name
-              stay upstream's. Upstream binds omacalc to SUPER+SHIFT+Q and
-              XF86Calculator and omawrite to SUPER+SHIFT+W, and has no keys for
-              the rest. Folders still open through omarchy-launch-files, which
-              points at Nautilus until the new Files is accepted.
+              Adds Viewer, Write, Calculator, Plain, Cut, Signed, Hype and
+              Monologue. Quattro already installs Files for its file-manager
+              shortcuts, even when this option is off. Its package is
+              `omarchy-folio` to distinguish it from nixpkgs' unrelated notes
+              app. Upstream binds omacalc to SUPER+SHIFT+Q and XF86Calculator
+              and omawrite to SUPER+SHIFT+W, and has no keys for the rest.
             '';
           };
           shell = lib.mkOption {
