@@ -91,6 +91,7 @@
             # still say folio.
             omarchy-folio = (quattroPkgs system).callPackage ./packages/folio.nix { };
             omaview = (quattroPkgs system).callPackage ./packages/omaview.nix { };
+            omawrite = (quattroPkgs system).callPackage ./packages/omawrite.nix { };
             quickshell = (quattroPkgs system).quickshell;
           };
         }) quattroSystems
