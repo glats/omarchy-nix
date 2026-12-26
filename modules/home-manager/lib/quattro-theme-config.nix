@@ -99,6 +99,28 @@ rec {
       OMARCHY_THEME_HEADLESS=1 omarchy-theme-set "$name"
     '';
 
+  # hyprlock's theme variables, written into every theme so the lock screen can
+  # be configured from whichever theme is in place. Upstream 4.6.3 locks with
+  # the shell's own LockView and renders nothing for hyprlock, but a host that
+  # keeps `programs.hyprlock` sources ~/.config/omarchy/current/theme/hyprlock.conf.
+  # Without this file that source dangles and hyprlock comes up with no password
+  # field at all, which on a password lock is a lockout, not a cosmetic loss.
+  #
+  # The values are the six the v3 generator wrote, in hyprlang's
+  # `rgba(int, int, int, float)` form: hyprlang parses the comma form to ARGB
+  # itself, so no hex has to be assembled and no alpha arithmetic is guessed.
+  # `mix A A 0` is a no-op mix that renders as those three decimal channels.
+  lockTemplate = pkgs.writeText "hyprlock.conf.tpl" ''
+    # Written by omarchy-theme-set-templates for the theme in place. Consumed by
+    # a host whose hyprlock sources this file, and ignored by upstream's lock.
+    $color = rgb({{ mix_rgb background background 0 }})
+    $inner_color = rgb({{ mix_rgb background background 0 }})
+    $outer_color = rgba({{ mix_rgb foreground foreground 0 }}, 0.5)
+    $font_color = rgb({{ mix_rgb foreground foreground 0 }})
+    $placeholder_color = rgba({{ mix_rgb foreground foreground 0 }}, 0.6)
+    $check_color = rgb({{ mix_rgb yellow yellow 0 }})
+  '';
+
   # Points the 3.x theme path at the state directory, so every reader that still
   # names ~/.config/omarchy/current/theme follows the switch. Upstream stopped
   # writing that path in 4.x, but this repo's generated ghostty, kitty,

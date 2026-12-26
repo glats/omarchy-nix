@@ -143,6 +143,21 @@
             lib = (quattroPkgs system).lib;
             inherit inputs;
           };
+          value.quattro-theme-mode-eval =
+            let
+              pkgs = quattroPkgs system;
+              lib = pkgs.lib;
+              cfg = import ./tests/quattro-theme-mode-eval.nix {
+                inherit pkgs lib;
+                homeManagerLib = quattro-home-manager.lib;
+                inherit inputs;
+              };
+              failed = builtins.filter (a: !a.ok) cfg.assertions;
+            in
+            if failed == [ ] then
+              pkgs.runCommand "quattro-theme-mode-eval" { } "touch $out"
+            else
+              throw "quattro-theme-mode-eval: ${lib.concatMapStringsSep ", " (a: a.name) failed}";
         }) quattroSystems
       );
 

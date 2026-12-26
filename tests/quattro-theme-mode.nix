@@ -19,6 +19,13 @@ let
     # generator renders for this theme.
     palette = (import ../modules/custom-base16-schemes.nix).glats.palette;
     backgrounds = ../config/themes/glats/backgrounds/0-black.png;
+    # The shape omarchy.quattro.shell.style lands in when it is declared.
+    shellStyle = {
+      "shell.toml" = pkgs.writeText "test-shell-style.toml" ''
+        [font]
+        base-size = 13
+      '';
+    };
   };
   themeConfig = import ../modules/home-manager/lib/quattro-theme-config.nix { inherit pkgs lib; };
   seed = themeConfig.seedScript {
@@ -28,6 +35,7 @@ let
   };
   seedCurrent = themeConfig.seedCurrentScript { themeName = theme.themeName; };
   compatLink = themeConfig.compatLinkScript;
+  lockTemplate = themeConfig.lockTemplate;
   stubs = pkgs.runCommand "quattro-theme-mode-stubs" { } ''
     mkdir -p "$out/bin"
     for command in hyprctl omarchy-shell gsettings dconf owe systemctl notify-send; do
@@ -113,7 +121,29 @@ pkgs.runCommand "quattro-theme-mode" { nativeBuildInputs = [ pkgs.bash ]; } ''
   ${seedCurrent}
   [[ $(cat $state/theme.name) == tokyo-night ]] || fail "a later activation reselected over the user's theme"
 
-  # 7. The 3.x path every other reader in this repo still names follows the
+  # 7. A declared omarchy.quattro.shell.style reaches the theme the shell reads,
+  # since theme mode no longer declares the state file itself.
+  grep -qxF 'base-size = 13' "$theme/shell.toml" ||
+    fail "the declarative shell style did not reach the theme"
+
+  # 8. The lock template is installed where the renderer looks for user
+  # templates, so every theme gets a hyprlock.conf and a host whose hyprlock
+  # sources ~/.config/omarchy/current/theme/hyprlock.conf has one to read.
+  install -Dm644 ${lockTemplate} "$HOME/.config/omarchy/themed/hyprlock.conf.tpl"
+  rm -rf "$state/theme"
+  ${seedCurrent}
+  [[ -f $state/theme/hyprlock.conf ]] ||
+    fail "the theme left hyprlock without a configuration"
+  # Every variable must resolve, in one of the two forms hyprlang's parser
+  # accepts: rgb(r,g,b) or rgba(r,g,b,a) with decimal channels.
+  for variable in color inner_color outer_color font_color placeholder_color check_color; do
+    grep -qE "^\\\$$variable = rgbs?a?\\([0-9]+,[0-9]+,[0-9]+" "$state/theme/hyprlock.conf" ||
+      fail "hyprlock.conf has no usable \\\$$variable"
+    grep -qE "^\\\$$variable = rgb\\([0-9]+,[0-9]+,[0-9]+\\)$|^\\\$$variable = rgba\\([0-9]+,[0-9]+,[0-9]+, [0-9.]+\\)$" "$state/theme/hyprlock.conf" ||
+      fail "\\\$$variable is not a colour form hyprlang parses"
+  done
+
+  # 9. The 3.x path every other reader in this repo still names follows the
   # switch: it is a link to the directory, so a later switch is seen too.
   ${compatLink}
   [[ -L $HOME/.config/omarchy/current/theme ]] || fail "the legacy theme path is not a link"

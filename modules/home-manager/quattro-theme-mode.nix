@@ -12,10 +12,20 @@ let
   wallpapers = inputs.self.packages.${system}.omarchy-themes-backgrounds;
   runtimePath = "${config.home.homeDirectory}/.local/share/omarchy/quattro";
 
+  # omarchy.quattro.shell.style used to reach the shell only as the Nix-owned
+  # ~/.local/state/omarchy/current/theme/shell.toml, which theme mode stops
+  # declaring. Ship it in the seeded theme instead, so the option keeps working:
+  # it lands as a file the theme provides, and the renderer leaves a file the
+  # theme shipped alone. Empty stays empty, so the generated template is used.
+  declarativeStyle = (pkgs.formats.toml { }).generate "glats-shell-style.toml" cfg.shell.style;
+
   theme = import ./lib/quattro-theme-glats.nix {
     inherit lib pkgs;
     palette = config.colorScheme.palette;
     backgrounds = ../../config/themes/glats/backgrounds/0-black.png;
+    shellStyle = lib.optionalAttrs (cfg.shell.style != { }) {
+      "shell.toml" = declarativeStyle;
+    };
   };
   themeConfig = import ./lib/quattro-theme-config.nix { inherit pkgs lib; };
   seedTheme = themeConfig.seedScript {
@@ -26,6 +36,7 @@ let
   seedCurrent = themeConfig.seedCurrentScript { themeName = cfg.theme.name; };
   resetTheme = themeConfig.resetScript { themeName = cfg.theme.name; };
   compatLink = themeConfig.compatLinkScript;
+  lockTemplate = themeConfig.lockTemplate;
 
   # Everything the switch needs on its PATH beyond the runtime's own bin: the
   # session-independent parts of a switch. ImageMagick draws the fallback
@@ -78,6 +89,12 @@ in
     xdg.configFile."environment.d/90-omarchy-quattro.conf".text = lib.optionalString cfg.theme.wallpapers ''
       OMARCHY_PACKAGED_THEMES_PATH=${wallpapers}/share/omarchy/themes
     '';
+
+    # The renderer reads user templates before upstream's and skips any name
+    # the theme shipped itself, so this adds hyprlock.conf to every theme and
+    # still lets a theme pin its own. A lock screen whose source dangles has no
+    # password field, and on a password lock that is a lockout.
+    xdg.configFile."omarchy/themed/hyprlock.conf.tpl".source = lockTemplate;
 
     # The theme is a real directory, so a colour edit does not need a rebuild
     # and the switch can copy it without inheriting the store's modes.

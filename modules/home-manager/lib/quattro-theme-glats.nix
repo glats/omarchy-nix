@@ -3,6 +3,7 @@
   pkgs,
   palette,
   backgrounds ? null,
+  shellStyle ? { },
 }:
 
 # glats as a 4.6.3 theme: one colors.toml, the shape themes/matte-black uses.
@@ -98,5 +99,6 @@ in
     # The consumer's own still, so the theme does not fall back to one drawn
     # from its colours.
     "backgrounds/0-glats.png" = backgrounds;
-  };
+  }
+  // shellStyle;
 }
