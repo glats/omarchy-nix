@@ -65,6 +65,7 @@
             omarchy-runtime = (quattroPkgs system).callPackage ./packages/omarchy-runtime {
               source = omarchy-quattro;
               omasnap = (quattroPkgs system).callPackage ./packages/omasnap.nix { };
+              omarchy-screensaver = (quattroPkgs system).callPackage ./packages/omarchy-screensaver.nix { };
               runtimeDependencies = with (quattroPkgs system); [
                 coreutils
                 findutils

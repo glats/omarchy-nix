@@ -4,6 +4,7 @@
   python3,
   stdenvNoCC,
   source,
+  omarchy-screensaver,
   omasnap,
   runtimeDependencies ? [ ],
 }:
@@ -69,33 +70,25 @@ stdenvNoCC.mkDerivation {
     substituteInPlace "$out/share/omarchy/shell/plugins/services/idle/Service.qml" \
       --replace-fail '"/usr/bin/python3"' '"${python3Env}/bin/python3"'
 
-    # The idle service stops the screensaver by matching the program it ran.
+    # The idle service stops the screensaver by matching the program it ran,
+    # which is Arch's /usr/lib path. The packaged overlay runs from the store,
+    # so match its name instead.
     substituteInPlace "$out/share/omarchy/shell/plugins/services/idle/Service.qml" \
       --replace-fail '[/]usr/lib/omarchy-screensaver/omarchy-screensaver' '[/]omarchy-screensaver'
+    # omarchy-debug-idle looks for the same Arch path to say whether the
+    # screensaver is running, so it needs the same substitution.
+    substituteInPlace "$out/share/omarchy/bin/omarchy-debug-idle" \
+      --replace-fail '[/]usr/lib/omarchy-screensaver/omarchy-screensaver' '[/]omarchy-screensaver'
 
-    # 4.6.3 hands the screensaver to an Arch package under /usr/lib, which
-    # NixOS does not have, and deleted the foot config its launcher opens.
-    cp ${./overrides/omarchy-screensaver} "$out/share/omarchy/bin/omarchy-screensaver"
-    cp ${./overrides/omarchy-launch-screensaver} "$out/share/omarchy/bin/omarchy-launch-screensaver"
-    chmod +x "$out/share/omarchy/bin/omarchy-screensaver" "$out/share/omarchy/bin/omarchy-launch-screensaver"
-    mkdir -p "$out/share/omarchy/default/foot"
-    cp ${./overrides/foot.ini} "$out/share/omarchy/default/foot/screensaver.ini"
-
-    # Upstream dropped the screensaver's window rules together with the
-    # terminal launcher this fork still runs, whose windows are ordinary
-    # toplevels. Without them it opens as a normal window under the bar, so
-    # put upstream's rules back for the class the launcher sets.
-    cat ${./overrides/screensaver.lua} >> "$out/share/omarchy/default/hypr/apps/system.lua"
-
-    # Hyprland launches the screensaver terminal with the legacy bin first on
-    # PATH, so run the runtime's screensaver script by absolute path. hyprctl
-    # joins its arguments, so the classic exec fallback must pass one string.
-    # The screensaver opens one terminal per monitor in turn and closes when it
-    # loses focus, so it always uses Quattro's fast-starting default, foot.
+    # 4.6.3's launcher execs the Arch package under /usr/lib, which NixOS does
+    # not have. Point it at the packaged overlay, and wrap it the way the other
+    # entrypoints are: the overlay looks up omarchy-toggle-enabled and
+    # omarchy-shell for the toggle and lock checks, and those live in this tree.
     substituteInPlace "$out/share/omarchy/bin/omarchy-launch-screensaver" \
-      --replace-fail '-e omarchy-screensaver' '-e "$OMARCHY_PATH/bin/omarchy-screensaver"' \
-      --replace-fail 'hyprctl dispatch exec -- bash -lc "$command"' 'hyprctl dispatch exec "$command"' \
-      --replace-fail 'terminal=$(xdg-terminal-exec --print-id)' 'terminal=foot.desktop'
+      --replace-fail '/usr/lib/omarchy-screensaver/omarchy-screensaver' '${omarchy-screensaver}/lib/omarchy-screensaver/omarchy-screensaver'
+    mv "$out/share/omarchy/bin/omarchy-launch-screensaver" "$out/share/omarchy/bin/omarchy-launch-screensaver.upstream"
+    makeWrapper "$out/share/omarchy/bin/omarchy-launch-screensaver.upstream" "$out/share/omarchy/bin/omarchy-launch-screensaver" \
+      --prefix PATH : "$out/share/omarchy/bin"
 
     # Upstream's capture command is a shim for omasnap, the packaged overlay.
     # Wrap it so the shim, and the overlay it execs, resolve omasnap and the

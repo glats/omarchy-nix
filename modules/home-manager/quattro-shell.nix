@@ -70,7 +70,6 @@ in
 
     home.packages = [
       ttfx
-      pkgs.foot
     ]
     ++ lib.optional cfg.shell.persistSettings resetSettings
     ++ lib.optional (config.wayland.windowManager.hyprland.configType == "hyprlang") (

@@ -55,15 +55,28 @@ pkgs.runCommand "quattro-lua" { } ''
     done
     grep -qF omarchy-hyprland-monitor-watch "$a"
 
-    # The launcher opens ordinary toplevels, so their class needs these rules to
-    # go fullscreen over the bar. Upstream dropped them with its own launcher.
-    s=${runtime}/share/omarchy/default/hypr/apps/system.lua
-    for rule in 'fullscreen = true' 'float = true' 'animation = "slide"'; do
-      grep -qF "o.window(\"org.omarchy.screensaver\", { $rule })" "$s" || {
-        echo "Missing screensaver window rule: $rule" >&2
-        exit 1
-      }
-    done
+    # The launcher execs the packaged layer-shell overlay, not an Arch path and
+    # not the terminal substitute's script.
+    l=${runtime}/share/omarchy/bin/omarchy-launch-screensaver.upstream
+    grep -qF -- 'lib/omarchy-screensaver/omarchy-screensaver' "$l" || {
+      echo "Launcher does not exec the packaged screensaver" >&2
+      exit 1
+    }
+    if grep -qF '/usr/lib/omarchy-screensaver' "$l"; then
+      echo "Launcher still execs the Arch path" >&2
+      exit 1
+    fi
+    # omarchy-toggle-enabled and omarchy-shell are what the overlay checks for
+    # the toggle and the lock, and they live in this tree.
+    grep -qF 'share/omarchy/bin' "${runtime}/share/omarchy/bin/omarchy-launch-screensaver" || {
+      echo "Launcher wrapper lacks the runtime bin on PATH" >&2
+      exit 1
+    }
+    # The overlay is a layer surface, so the terminal's toplevel rules are gone.
+    if grep -qF 'o.window("org.omarchy.screensaver"' "${runtime}/share/omarchy/default/hypr/apps/system.lua"; then
+      echo "Terminal screensaver window rules survived the retirement" >&2
+      exit 1
+    fi
 
     # The idle service runs screensaver.py to own org.freedesktop.ScreenSaver for
     # app inhibits (video, calls). It imports PyGObject and the Gio/GLibUnix
