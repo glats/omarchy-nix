@@ -92,6 +92,7 @@
             omarchy-folio = (quattroPkgs system).callPackage ./packages/folio.nix { };
             omaview = (quattroPkgs system).callPackage ./packages/omaview.nix { };
             omawrite = (quattroPkgs system).callPackage ./packages/omawrite.nix { };
+            omacalc = (quattroPkgs system).callPackage ./packages/omacalc.nix { };
             quickshell = (quattroPkgs system).quickshell;
           };
         }) quattroSystems
