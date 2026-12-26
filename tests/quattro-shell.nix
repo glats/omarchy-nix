@@ -17,6 +17,7 @@ let
       shell,
       quattro ? true,
       version ? 1,
+      persistSettings ? false,
     }:
     (homeManagerLib.homeManagerConfiguration {
       inherit pkgs;
@@ -35,6 +36,7 @@ let
               home.stateVersion = "26.05";
               omarchy.quattro.enable = quattro;
               omarchy.quattro.shell.enable = shell;
+              omarchy.quattro.shell.persistSettings = persistSettings;
               omarchy.quattro.shell.settings = {
                 inherit version;
                 plugins = [ "omarchy.audio" ];
@@ -49,6 +51,10 @@ let
       ];
     }).config;
   enabled = eval { shell = true; };
+  persisted = eval {
+    shell = true;
+    persistSettings = true;
+  };
   disabled = eval { shell = false; };
 in
 assert builtins.hasAttr "omarchy-shell" enabled.systemd.user.services;
@@ -83,6 +89,15 @@ assert
       },
     })
   '';
+assert
+  enabled.home.packages != [ ]
+  && !(builtins.any (p: p.name == "omarchy-shell-reset") enabled.home.packages);
+# Persisting drops the store link, keeps the same seed elsewhere, and ships the
+# reset command; the seeding step is what writes the writable file.
+assert !(persisted.xdg.configFile ? "omarchy/shell.json");
+assert builtins.hasAttr "seedShellSettings" persisted.home.activation;
+assert builtins.any (p: p.name == "omarchy-shell-reset") persisted.home.packages;
+assert !(persisted.home.activation ? seedShellSettings) == false;
 assert !(builtins.hasAttr "omarchy-shell" disabled.systemd.user.services);
 assert !(builtins.hasAttr "omarchy/shell.json" disabled.xdg.configFile);
 assert

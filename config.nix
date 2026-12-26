@@ -640,7 +640,19 @@ lib: {
                   default = { };
                   description = ''
                     Declarative JSON-compatible contents of Quattro shell.json.
-                    This is Nix-owned; runtime layout editing is not persistent.
+                    These are the seed values. With persistSettings off they stay
+                    Nix-owned and runtime layout editing is not persistent.
+                  '';
+                };
+                persistSettings = lib.mkOption {
+                  type = lib.types.bool;
+                  default = false;
+                  description = ''
+                    Seed shell.json as a writable file instead of linking it from
+                    the Nix store, so layout edits made in the shell survive
+                    activation. Seeding only fills a missing file or replaces a
+                    store link; an existing writable file is never overwritten.
+                    `omarchy-shell-reset` restores the current seed.
                   '';
                 };
                 style = lib.mkOption {

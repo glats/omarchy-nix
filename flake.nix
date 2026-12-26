@@ -106,6 +106,10 @@
             homeManagerLib = quattro-home-manager.lib;
             inherit inputs;
           };
+          value.quattro-shell-config = import ./tests/quattro-shell-config.nix {
+            pkgs = quattroPkgs system;
+            lib = (quattroPkgs system).lib;
+          };
           value.quattro-lua = import ./tests/quattro-lua.nix {
             pkgs = quattroPkgs system;
             homeManagerLib = quattro-home-manager.lib;

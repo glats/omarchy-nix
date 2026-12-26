@@ -23,6 +23,18 @@ let
     done
   '';
   screenshotEditor = import ./lib/screenshot-editor.nix { inherit pkgs; };
+  # The seed the shell starts from. Without persistSettings it is deployed as a
+  # store link; with it, as a writable copy that the shell may rewrite.
+  shellSeed = pkgs.writeText "omarchy-shell.json" (builtins.toJSON cfg.shell.settings);
+  shellConfig = import ./lib/quattro-shell-config.nix { inherit pkgs lib; };
+  seedSettings = shellConfig.seedScript {
+    seed = shellSeed;
+    settingsPath = "$HOME/.config/omarchy/shell.json";
+  };
+  resetSettings = shellConfig.resetScript {
+    seed = shellSeed;
+    settingsPath = "$HOME/.config/omarchy/shell.json";
+  };
   # 4.6.3's own bin must win over the v3 tree: its scripts speak Hyprland
   # 0.57's Lua IPC, and the v3 ones still send `hyprctl keyword`, which 0.57
   # no longer answers. The v3 tree stays behind it for the personal commands
@@ -62,6 +74,7 @@ in
       ttfx
       pkgs.foot
     ]
+    ++ lib.optional cfg.shell.persistSettings resetSettings
     ++ lib.optional (config.wayland.windowManager.hyprland.configType == "hyprlang") (
       lib.hiPrio (
         import ./lib/hyprctl-hyprlang-compat.nix {
@@ -71,7 +84,17 @@ in
       )
     );
 
-    xdg.configFile."omarchy/shell.json".text = builtins.toJSON cfg.shell.settings;
+    # Declared as a store link unless the user opted into persisting shell edits.
+    # Rolling persistSettings back to false is safe when a writable file exists:
+    # Home Manager moves it aside because consumers set backupFileExtension, so
+    # activation does not fail and the layout survives in shell.json.backup.
+    xdg.configFile = lib.mkIf (!cfg.shell.persistSettings) {
+      "omarchy/shell.json".text = builtins.toJSON cfg.shell.settings;
+    };
+
+    home.activation.seedShellSettings = lib.mkIf cfg.shell.persistSettings (
+      lib.hm.dag.entryAfter [ "linkGeneration" ] "run ${seedSettings}"
+    );
     home.file.".local/state/omarchy/current/theme/shell.toml".source = style;
     home.file.".local/state/omarchy/current/theme/colors.toml".text = ''
       foreground = "#${config.colorScheme.palette.base05}"
