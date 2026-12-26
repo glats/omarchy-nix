@@ -44,7 +44,10 @@ rustPlatform.buildRustPackage rec {
   '';
 
   # Only the screensaver binary ships; the benches and tests do not.
-  cargoBuildFlags = [ "--bin" "omarchy-launch-screensaver" ];
+  cargoBuildFlags = [
+    "--bin"
+    "omarchy-launch-screensaver"
+  ];
 
   doCheck = false;
 
