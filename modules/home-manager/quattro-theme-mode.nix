@@ -25,6 +25,7 @@ let
   };
   seedCurrent = themeConfig.seedCurrentScript { themeName = cfg.theme.name; };
   resetTheme = themeConfig.resetScript { themeName = cfg.theme.name; };
+  compatLink = themeConfig.compatLinkScript;
 
   # Everything the switch needs on its PATH beyond the runtime's own bin: the
   # session-independent parts of a switch. ImageMagick draws the fallback
@@ -81,6 +82,21 @@ in
     # The theme is a real directory, so a colour edit does not need a rebuild
     # and the switch can copy it without inheriting the store's modes.
     home.activation.seedQuattroTheme = lib.hm.dag.entryAfter [ "linkGeneration" ] "run ${seedTheme}";
+
+    # Readers outside Omarchy's own commands - this repo's generated ghostty,
+    # kitty, alacritty, mako, zellij, waybar, swayosd, swaybg and hyprlock
+    # configs, and the consumer's hyprlock - still name the 3.x path. Upstream
+    # keeps nothing there, so point it at the state directory the switch writes.
+    # A link to the directory, not to ~/.config/omarchy/themes/<name>: the
+    # switch replaces the theme directory in place, and a link to the old tree
+    # would keep every one of those readers on the theme before the switch.
+    home.activation.linkQuattroThemeCompat =
+      lib.hm.dag.entryAfter
+        [
+          "linkGeneration"
+          "seedQuattroCurrentTheme"
+        ]
+        "run ${compatLink}";
 
     # Select it once. Ordering after linkGeneration is what makes the migration
     # from the old store links work: linkGeneration removes the three links this

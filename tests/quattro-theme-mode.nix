@@ -27,6 +27,7 @@ let
     themesPath = "$HOME/.config/omarchy/themes";
   };
   seedCurrent = themeConfig.seedCurrentScript { themeName = theme.themeName; };
+  compatLink = themeConfig.compatLinkScript;
   stubs = pkgs.runCommand "quattro-theme-mode-stubs" { } ''
     mkdir -p "$out/bin"
     for command in hyprctl omarchy-shell gsettings dconf owe systemctl notify-send; do
@@ -112,7 +113,31 @@ pkgs.runCommand "quattro-theme-mode" { nativeBuildInputs = [ pkgs.bash ]; } ''
   ${seedCurrent}
   [[ $(cat $state/theme.name) == tokyo-night ]] || fail "a later activation reselected over the user's theme"
 
-  # 7. De-declaring the old store links leaves the name but no files. That
+  # 7. The 3.x path every other reader in this repo still names follows the
+  # switch: it is a link to the directory, so a later switch is seen too.
+  ${compatLink}
+  [[ -L $HOME/.config/omarchy/current/theme ]] || fail "the legacy theme path is not a link"
+  [[ $(readlink "$HOME/.config/omarchy/current/theme") == $(stateOf)/theme ]] ||
+    fail "the legacy theme path does not name the state theme"
+  grep -qxF 'background = "#000000"' "$HOME/.config/omarchy/current/theme/colors.toml" ||
+    fail "the legacy theme path does not resolve to a palette"
+  # A switch replaces the directory the link names, and the link follows.
+  printf 'accent = "#123456"\n' >"$HOME/.config/omarchy/themes/${theme.themeName}/colors.toml"
+  OMARCHY_THEME_HEADLESS=1 omarchy-theme-set ${theme.themeName}
+  grep -qxF 'accent = "#123456"' "$HOME/.config/omarchy/current/theme/colors.toml" ||
+    fail "the legacy theme path kept reading the theme from before the switch"
+  # A real directory of the user's is never replaced by the link.
+  mkdir -p "$HOME/.config/omarchy/handmade"
+  printf 'mine\n' >"$HOME/.config/omarchy/handmade/colors.toml"
+  rm "$HOME/.config/omarchy/current/theme"
+  cp -r "$HOME/.config/omarchy/handmade" "$HOME/.config/omarchy/current/theme"
+  ${compatLink}
+  [[ ! -L $HOME/.config/omarchy/current/theme ]] || fail "a real theme directory was replaced by the link"
+  grep -qxF 'mine' "$HOME/.config/omarchy/current/theme/colors.toml" ||
+    fail "the user's own theme directory was overwritten"
+  rm -rf "$HOME/.config/omarchy/current/theme"
+
+  # 8. De-declaring the old store links leaves the name but no files. That
   # machine still needs the theme, so the condition is the files, not the name.
   rm -rf "$state/theme"
   ${seedCurrent}

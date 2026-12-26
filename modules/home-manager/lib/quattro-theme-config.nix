@@ -99,6 +99,30 @@ rec {
       OMARCHY_THEME_HEADLESS=1 omarchy-theme-set "$name"
     '';
 
+  # Points the 3.x theme path at the state directory, so every reader that still
+  # names ~/.config/omarchy/current/theme follows the switch. Upstream stopped
+  # writing that path in 4.x, but this repo's generated ghostty, kitty,
+  # alacritty, mako, zellij, waybar, swayosd and hyprlock configs, and the
+  # consumer's hyprlock, all still read it.
+  #
+  # The link names the directory, not ~/.config/omarchy/themes/<name>: a switch
+  # replaces the theme directory in place, and a link to the pre-switch tree
+  # would leave every one of those readers on the theme that just went away.
+  compatLinkScript =
+    pkgs.writeShellScript "omarchy-theme-link-current" ''
+      set -euo pipefail
+      compat="$HOME/.config/omarchy/current/theme"
+      state="$HOME/.local/state/omarchy/current/theme"
+
+      mkdir -p "$(dirname "$compat")"
+      # A populated real directory here is not this module's to replace.
+      if [[ -d $compat && ! -L $compat ]] && [[ -n $(ls -A "$compat" 2>/dev/null) ]]; then
+        echo "omarchy-theme-link-current: leaving $compat alone, it is a real directory" >&2
+        exit 0
+      fi
+      ln -nsf "$state" "$compat"
+    '';
+
   # Restores the configured theme after a rebuild changed it, keeping the
   # background the user picked: the switch only reselects the theme, and the
   # theme-backgrounds record makes it pick the same still again.
