@@ -11,6 +11,15 @@ let
   runtime = inputs.self.packages.${system}.omarchy-runtime;
   speedtest = inputs.self.packages.${system}.omarchy-speedtest;
   quickshell = inputs.self.packages.${system}.quickshell;
+  # Upstream's own apps. The keybindings and the file associations name them by
+  # the commands they install (folio, omaview, omawrite, omacalc), so they have
+  # to be on the session PATH; nothing here writes the MIME defaults.
+  apps = map (name: inputs.self.packages.${system}.${name}) [
+    "omarchy-folio"
+    "omaview"
+    "omawrite"
+    "omacalc"
+  ];
   runtimePath = "${config.home.homeDirectory}/.local/share/omarchy/quattro";
 in
 {
@@ -39,7 +48,8 @@ in
       pkgs.wl-clip-persist
       pkgs.zbar
       speedtest
-    ];
+    ]
+    ++ lib.optionals cfg.apps.enable apps;
     home.sessionPath = [ "${runtimePath}/bin" ];
     home.sessionVariables.OMARCHY_PATH = runtimePath;
     home.sessionVariables.OMARCHY_SHELL_IPC_TIMEOUT = "2s";

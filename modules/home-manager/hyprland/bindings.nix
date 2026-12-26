@@ -8,6 +8,7 @@ let
   cfg = config.omarchy;
   homeDir = config.home.homeDirectory;
   quattroShell = cfg.quattro.shell.enable or false;
+  quattroApps = cfg.quattro.apps.enable or false;
   pick =
     legacy: quattro:
     if quattroShell then
@@ -317,8 +318,16 @@ let
     # Power menu
     ", XF86PowerOff, Power menu, exec, ${menu "system"}"
 
-    # Calculator
-    ", XF86Calculator, Calculator, exec, gnome-calculator"
+    # Calculator, from Omarchy's own app when it is packaged.
+    ", XF86Calculator, Calculator, exec, ${if quattroApps then "omacalc" else "gnome-calculator"}"
+  ];
+
+  # Omarchy binds its calculator and writer this way. In Lua mode its own
+  # default/hypr/bindings/applications.lua binds them and this extraConfig is
+  # discarded, so these serve the hosts that keep the Hyprlang config.
+  quattroAppBindings = lib.optionals quattroApps [
+    "SUPER SHIFT, Q, Calculator, exec, omacalc"
+    "SUPER SHIFT, W, Omawrite, exec, omawrite"
   ];
 in
 {
@@ -335,7 +344,7 @@ in
       ${mkBindd cfg.quick_app_bindings}
 
       # Main descriptive bindings (includes clipboard)
-      ${mkBindd mainBindings}
+      ${mkBindd (mainBindings ++ quattroAppBindings)}
 
       # Dictation bindings
       ${mkBindd dictationBindings}

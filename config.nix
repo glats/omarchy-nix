@@ -631,6 +631,23 @@ lib: {
       type = lib.types.submodule {
         options = {
           enable = lib.mkEnableOption "the Quattro v4 runtime and assets";
+          apps = lib.mkOption {
+            type = lib.types.submodule {
+              options = {
+                enable = lib.mkEnableOption "Omarchy's own apps (Files, Viewer, Write, Calculator)";
+              };
+            };
+            default = { };
+            description = ''
+              Packages Omarchy's apps and binds their keys the way upstream
+              does. Files is exposed as `omarchy-folio`, because nixpkgs' own
+              `folio` is an unrelated notes app; its binary, desktop entry and
+              xdg-desktop-portal name stay upstream's. Upstream binds omacalc
+              to SUPER+SHIFT+Q and XF86Calculator, omawrite to SUPER+SHIFT+W,
+              and opens folders through omarchy-launch-files, which still
+              points at Nautilus until the new Files is accepted.
+            '';
+          };
           shell = lib.mkOption {
             type = lib.types.submodule {
               options = {
