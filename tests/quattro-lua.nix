@@ -82,6 +82,15 @@ pkgs.runCommand "quattro-lua" { } ''
   from gi.repository import Gio, GLibUnix
   ' || { echo "Idle helper interpreter cannot import its bindings" >&2; exit 1; }
 
+    # Upstream's file manager is Arch's `folio`; nixpkgs' is a notes app, so both
+    # launchers open nautilus instead of exec'ing a binary nothing provides.
+    for launcher in omarchy-launch-files omarchy-launch-files-cwd; do
+      grep -qE 'exec setsid uwsm-app -- nautilus' "${runtime}/share/omarchy/bin/$launcher" || {
+        echo "$launcher does not open the installed file manager" >&2
+        exit 1
+      }
+    done
+
     # bin/omarchy-shell talks to the running shell over its socket with socat
     # and only recognises socat's own connect error, so a missing socat is
     # reported as "omarchy-shell is not responding" and every bar, dock and
