@@ -4,6 +4,7 @@
   python3,
   stdenvNoCC,
   source,
+  omasnap,
   runtimeDependencies ? [ ],
 }:
 let
@@ -96,11 +97,13 @@ stdenvNoCC.mkDerivation {
       --replace-fail 'hyprctl dispatch exec -- bash -lc "$command"' 'hyprctl dispatch exec "$command"' \
       --replace-fail 'terminal=$(xdg-terminal-exec --print-id)' 'terminal=foot.desktop'
 
-    # Upstream replaced the screenshot script with a shim for omasnap, an Arch
-    # binary that does not exist here. Keep the v3 capture script, which drives
-    # 4.6.3's own omarchy-capture-region, grim and the configured editor.
-    cp ${./overrides/omarchy-capture-screenshot} "$out/share/omarchy/bin/omarchy-capture-screenshot"
-    chmod +x "$out/share/omarchy/bin/omarchy-capture-screenshot"
+    # Upstream's capture command is a shim for omasnap, the packaged overlay.
+    # Wrap it so the shim, and the overlay it execs, resolve omasnap and the
+    # runtime's own notification and i18n helpers without the caller's PATH.
+    mv "$out/share/omarchy/bin/omarchy-capture-screenshot" "$out/share/omarchy/bin/omarchy-capture-screenshot.upstream"
+    makeWrapper "$out/share/omarchy/bin/omarchy-capture-screenshot.upstream" "$out/share/omarchy/bin/omarchy-capture-screenshot" \
+      --prefix PATH : "$out/share/omarchy/bin" \
+      --prefix PATH : "${lib.makeBinPath [ omasnap ]}"
 
     # Upstream's file manager is the Arch package `folio`; nixpkgs' `folio` is a
     # markdown notes app, so SUPER+SHIFT+F opened nothing. Open nautilus, which

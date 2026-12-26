@@ -64,6 +64,7 @@
             quattro-portals = (quattroPkgs system).xdg-desktop-portal-hyprland;
             omarchy-runtime = (quattroPkgs system).callPackage ./packages/omarchy-runtime {
               source = omarchy-quattro;
+              omasnap = (quattroPkgs system).callPackage ./packages/omasnap.nix { };
               runtimeDependencies = with (quattroPkgs system); [
                 coreutils
                 findutils

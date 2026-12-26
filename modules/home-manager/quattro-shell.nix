@@ -22,7 +22,6 @@ let
       ln -s ${runtime}/share/omarchy/bin/$command "$out/bin/$command"
     done
   '';
-  screenshotEditor = import ./lib/screenshot-editor.nix { inherit pkgs; };
   # The seed the shell starts from. Without persistSettings it is deployed as a
   # store link; with it, as a writable copy that the shell may rewrite.
   shellSeed = pkgs.writeText "omarchy-shell.json" (builtins.toJSON cfg.shell.settings);
@@ -53,7 +52,6 @@ let
         pkgs.wl-clipboard
       ]
     }:${lib.escapeShellArg "${runtime}/share/omarchy/bin"}:${lib.escapeShellArg legacyBin}:$PATH
-    export OMARCHY_SCREENSHOT_EDITOR=${screenshotEditor}
     exec ${quickshell}/bin/quickshell -n -p ${lib.escapeShellArg "${runtimePath}/shell"}
   '';
 in
