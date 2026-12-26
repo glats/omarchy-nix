@@ -122,6 +122,14 @@ stdenvNoCC.mkDerivation {
     chmod +x "$out/share/omarchy/bin/omarchy-launch-files" \
       "$out/share/omarchy/bin/omarchy-launch-files-cwd"
 
+    # Upstream's version of this resets gtk-theme and icon-theme to Adwaita on
+    # every switch. Here both are Nix's: a consumer declares gtk.theme and
+    # gtk.iconTheme and Home Manager writes them on every activation, so the
+    # reset would only drop the declared theme until the next rebuild. Keep the
+    # colour scheme, which really does follow the theme, and drop the other two.
+    cp ${./overrides/omarchy-theme-set-gnome} "$out/share/omarchy/bin/omarchy-theme-set-gnome"
+    chmod +x "$out/share/omarchy/bin/omarchy-theme-set-gnome"
+
     # Upstream intentionally relies on Arch's ambient PATH. Keep the source
     # scripts unchanged, but make the shell entrypoint, IPC client, and restart
     # helper resolve their Nix-provided executables deterministically. The
