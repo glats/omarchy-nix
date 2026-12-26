@@ -57,7 +57,12 @@ stdenv.mkDerivation rec {
   # by source-highlight, all from PATH. Qt's Pdf module is test-only here (the
   # exports are written with QPdfWriter and read back by the tests).
   qtWrapperArgs = [
-    "--prefix PATH : ${lib.makeBinPath [ ffmpeg source-highlight ]}"
+    "--prefix PATH : ${
+      lib.makeBinPath [
+        ffmpeg
+        source-highlight
+      ]
+    }"
   ];
 
   installPhase = ''
