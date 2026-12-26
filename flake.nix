@@ -96,6 +96,7 @@
             plain = (quattroPkgs system).callPackage ./packages/plain.nix { };
             omacut = (quattroPkgs system).callPackage ./packages/omacut.nix { };
             signed = (quattroPkgs system).callPackage ./packages/signed.nix { };
+            hype = (quattroPkgs system).callPackage ./packages/hype.nix { };
             quickshell = (quattroPkgs system).quickshell;
           };
         }) quattroSystems
