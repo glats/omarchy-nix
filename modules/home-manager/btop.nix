@@ -8,6 +8,13 @@ let
   cfg = config.omarchy or { };
   themeName = if cfg ? theme && cfg.theme != null then cfg.theme else "glats";
   palette = config.colorScheme.palette;
+
+  # With Omarchy owning the theme, the switch renders btop.theme into the state
+  # directory and `omarchy-restart-btop` restarts it. btop reads one theme name
+  # from its config, so a theme file written here would keep the palette frozen
+  # at whatever Nix rendered. `current` is the name upstream's upgrade gives the
+  # symlink to that rendered file, so btop reads whatever the switch last wrote.
+  followTheme = config.omarchy.quattro.theme.enable or false;
 in
 {
   home.file = {
@@ -58,12 +65,17 @@ in
         theme[process_end]="#${palette.base08}"
       '';
     };
+  }
+  // lib.optionalAttrs followTheme {
+    ".config/btop/themes/current.theme".source =
+      config.lib.file.mkOutOfStoreSymlink
+        "${config.home.homeDirectory}/.local/state/omarchy/current/theme/btop.theme";
   };
 
   programs.btop = {
     enable = true;
     settings = {
-      color_theme = themeName;
+      color_theme = if followTheme then "current" else themeName;
       theme_background = true;
       truecolor = true;
       force_tty = false;
