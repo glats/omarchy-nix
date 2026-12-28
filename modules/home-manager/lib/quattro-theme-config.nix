@@ -93,6 +93,15 @@ rec {
       printf '%s\n' "$name" >"$tmp"
       mv -f "$tmp" "$state/theme.name"
 
+      legacy="$HOME/.config/omarchy/current/background"
+      if [[ ! -e $state/background && -f $legacy ]]; then
+        ln -nsf "$(readlink -f "$legacy")" "$state/background"
+      fi
+
+      if [[ -f $state/background ]]; then
+        export OMARCHY_THEME_SKIP_BACKGROUND=1
+      fi
+
       OMARCHY_THEME_HEADLESS=1 omarchy-theme-set "$name"
     '';
 

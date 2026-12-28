@@ -1,4 +1,8 @@
-{ pkgs, lib, inputs }:
+{
+  pkgs,
+  lib,
+  inputs,
+}:
 
 # Runs the theme seed and select-once scripts against throwaway homes. Only this
 # proves the states a real machine reaches, in order:
@@ -95,16 +99,18 @@ pkgs.runCommand "quattro-theme-mode" { nativeBuildInputs = [ pkgs.bash ]; } ''
   # 5. The first selection applies the theme and records the name the switch
   # reads. Headless, so no session is involved.
   export OMARCHY_PATH=${runtime}/share/omarchy
-  export PATH=${stubs}/bin:${runtime}/share/omarchy/bin:${lib.makeBinPath [
-    pkgs.bash
-    pkgs.coreutils
-    pkgs.findutils
-    pkgs.gawk
-    pkgs.gnugrep
-    pkgs.gnused
-    pkgs.jq
-    pkgs.util-linux
-  ]}
+  export PATH=${stubs}/bin:${runtime}/share/omarchy/bin:${
+    lib.makeBinPath [
+      pkgs.bash
+      pkgs.coreutils
+      pkgs.findutils
+      pkgs.gawk
+      pkgs.gnugrep
+      pkgs.gnused
+      pkgs.jq
+      pkgs.util-linux
+    ]
+  }
   unset DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR HYPRLAND_INSTANCE_SIGNATURE WAYLAND_DISPLAY DISPLAY
   export OMARCHY_THEME_HEADLESS=1
   ${seedCurrent}
@@ -114,6 +120,8 @@ pkgs.runCommand "quattro-theme-mode" { nativeBuildInputs = [ pkgs.bash ]; } ''
   [[ -f $state/theme/hyprland.lua ]] || fail "the first selection rendered no hyprland.lua"
   [[ -f $state/theme/ghostty.conf ]] || fail "the first selection rendered no terminal theme"
   [[ -f $state/theme/backgrounds/0-glats.png ]] || fail "the first selection staged no background"
+  [[ $(od -An -tx1 -N8 "$state/background" | tr -d ' \n') == 89504e470d0a1a0a ]] ||
+    fail "the first selection set no readable background"
 
   # 6. Every later activation leaves what the user picked alone, even when it
   # is a different theme.
@@ -172,6 +180,21 @@ pkgs.runCommand "quattro-theme-mode" { nativeBuildInputs = [ pkgs.bash ]; } ''
   rm -rf "$state/theme"
   ${seedCurrent}
   [[ -f $state/theme/colors.toml ]] || fail "a machine that lost its theme files was not reseeded"
+
+  wallpaper="$HOME/.config/omarchy/backgrounds/${theme.themeName}/mine.jpg"
+  install -Dm644 "$state/theme/backgrounds/0-glats.png" "$wallpaper"
+  ln -nsf "$wallpaper" "$state/background"
+  rm -rf "$state/theme"
+  ${seedCurrent}
+  [[ $(readlink "$state/background") == "$wallpaper" ]] ||
+    fail "seeding replaced the user's wallpaper"
+
+  rm -rf "$state/theme" "$state/background"
+  mkdir -p "$HOME/.config/omarchy/current"
+  ln -nsf "$wallpaper" "$HOME/.config/omarchy/current/background"
+  ${seedCurrent}
+  [[ $(readlink "$state/background") == "$wallpaper" ]] ||
+    fail "seeding lost the wallpaper of the 3.x link"
 
   touch "$out"
 ''
