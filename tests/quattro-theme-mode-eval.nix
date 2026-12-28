@@ -1,4 +1,9 @@
-{ pkgs, homeManagerLib, lib, inputs }:
+{
+  pkgs,
+  homeManagerLib,
+  lib,
+  inputs,
+}:
 
 # Evaluates the theme module with Omarchy owning the theme and pins what must be
 # true of the configuration itself, which the script check cannot see:
@@ -16,30 +21,38 @@
 let
   palette = (import ../modules/custom-base16-schemes.nix).glats.palette;
 
-  eval = themeMode: (homeManagerLib.homeManagerConfiguration {
-    inherit pkgs;
-    modules = [
-      ({ lib, ... }: {
-        options.omarchy = (import ../config.nix lib).omarchyOptions;
-        options.colorScheme.palette = lib.mkOption {
-          type = lib.types.attrs;
-          default = palette;
-        };
-        config = {
-          home.username = "theme-test";
-          home.homeDirectory = "/home/theme-test";
-          home.stateVersion = "25.11";
-          omarchy.quattro.enable = true;
-          omarchy.quattro.shell.enable = true;
-          omarchy.quattro.shell.settings.version = 1;
-          omarchy.quattro.theme.enable = themeMode;
-          omarchy.quattro.shell.style.font.base-size = 13;
-        };
-      })
-      (import ../modules/home-manager/quattro.nix { self = inputs.self; inherit (inputs) ttfx; })
-      (import ../modules/home-manager/theme-generator.nix inputs)
-    ];
-  }).config;
+  eval =
+    themeMode:
+    (homeManagerLib.homeManagerConfiguration {
+      inherit pkgs;
+      modules = [
+        (
+          { lib, ... }:
+          {
+            options.omarchy = (import ../config.nix lib).omarchyOptions;
+            options.colorScheme.palette = lib.mkOption {
+              type = lib.types.attrs;
+              default = palette;
+            };
+            config = {
+              home.username = "theme-test";
+              home.homeDirectory = "/home/theme-test";
+              home.stateVersion = "25.11";
+              omarchy.quattro.enable = true;
+              omarchy.quattro.shell.enable = true;
+              omarchy.quattro.shell.settings.version = 1;
+              omarchy.quattro.theme.enable = themeMode;
+              omarchy.quattro.shell.style.font.base-size = 13;
+            };
+          }
+        )
+        (import ../modules/home-manager/quattro.nix {
+          self = inputs.self;
+          inherit (inputs) ttfx;
+        })
+        (import ../modules/home-manager/theme-generator.nix inputs)
+      ];
+    }).config;
 
   on = eval true;
   off = eval false;
@@ -55,11 +68,12 @@ in
     }
     {
       name = "the-off-path-still-owns-them";
-      ok = under off ".local/state/omarchy/current/theme" == [
-        ".local/state/omarchy/current/theme/colors.toml"
-        ".local/state/omarchy/current/theme/hyprland.lua"
-        ".local/state/omarchy/current/theme/shell.toml"
-      ];
+      ok =
+        under off ".local/state/omarchy/current/theme" == [
+          ".local/state/omarchy/current/theme/colors.toml"
+          ".local/state/omarchy/current/theme/hyprland.lua"
+          ".local/state/omarchy/current/theme/shell.toml"
+        ];
     }
     {
       name = "no-v3-theme-directories";
@@ -74,7 +88,9 @@ in
       ok =
         builtins.elem "seedQuattroTheme" (activations on)
         && builtins.elem "seedQuattroCurrentTheme" (activations on)
-        && builtins.elem "linkQuattroThemeCompat" (activations on);
+        && builtins.elem "linkQuattroThemeCompat" (activations on)
+        && builtins.elem "reloadSystemd" on.home.activation.seedQuattroCurrentTheme.before
+        && builtins.elem "reloadSystemd" on.home.activation.linkQuattroThemeCompat.before;
     }
     {
       name = "the-v3-theme-symlink-is-gone";
@@ -94,8 +110,9 @@ in
     }
     {
       name = "the-packaged-themes-path-is-exported";
-      ok = lib.hasInfix "OMARCHY_PACKAGED_THEMES_PATH=/nix/store/"
-        on.xdg.configFile."environment.d/90-omarchy-quattro.conf".text;
+      ok =
+        lib.hasInfix "OMARCHY_PACKAGED_THEMES_PATH=/nix/store/"
+          on.xdg.configFile."environment.d/90-omarchy-quattro.conf".text;
     }
     {
       name = "the-wallpapers-are-installed";

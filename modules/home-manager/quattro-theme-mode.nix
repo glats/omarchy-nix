@@ -114,17 +114,25 @@ in
     # A link to the directory, not to ~/.config/omarchy/themes/<name>: the
     # switch replaces the theme directory in place, and a link to the old tree
     # would keep every one of those readers on the theme before the switch.
-    home.activation.linkQuattroThemeCompat = lib.hm.dag.entryAfter [
-      "linkGeneration"
-      "seedQuattroCurrentTheme"
-    ] "run ${compatLink}";
+    home.activation.linkQuattroThemeCompat =
+      lib.hm.dag.entryBetween
+        [ "reloadSystemd" ]
+        [
+          "linkGeneration"
+          "seedQuattroCurrentTheme"
+        ]
+        "run ${compatLink}";
 
     # Select it once. Ordering after linkGeneration is what makes the migration
     # from the old store links work: linkGeneration removes the three links this
     # module used to declare, and the switch then fills the directory they left.
-    home.activation.seedQuattroCurrentTheme = lib.hm.dag.entryAfter [
-      "linkGeneration"
-      "seedQuattroTheme"
-    ] "run ${seedCurrentWrapped}";
+    home.activation.seedQuattroCurrentTheme =
+      lib.hm.dag.entryBetween
+        [ "reloadSystemd" ]
+        [
+          "linkGeneration"
+          "seedQuattroTheme"
+        ]
+        "run ${seedCurrentWrapped}";
   };
 }
