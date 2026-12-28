@@ -37,29 +37,26 @@ rec {
       mkdir -p "$theme"
 
       ${lib.concatStrings (
-        lib.mapAttrsToList (
-          name: file:
-          ''
-            target="$theme/${name}"
-            write=0
-            mkdir -p "$(dirname "$target")"
-            if [[ -L $target ]]; then
-              case $(readlink "$target" 2>/dev/null || true) in
-                "$store"/*) write=1 ;;
-                *) echo "omarchy-theme-seed: leaving $target alone, it links outside the Nix store" >&2 ;;
-              esac
-            elif [[ -e $target && ! -f $target ]]; then
-              echo "omarchy-theme-seed: leaving $target alone, it is not a regular file" >&2
-            elif [[ ! -e $target ]]; then
-              write=1
-            fi
-            if (( write )); then
-              cp ${lib.escapeShellArg "${file}"} "$target.omarchy-seed.$$"
-              chmod 0644 "$target.omarchy-seed.$$"
-              mv -f "$target.omarchy-seed.$$" "$target"
-            fi
-          ''
-        ) files
+        lib.mapAttrsToList (name: file: ''
+          target="$theme/${name}"
+          write=0
+          mkdir -p "$(dirname "$target")"
+          if [[ -L $target ]]; then
+            case $(readlink "$target" 2>/dev/null || true) in
+              "$store"/*) write=1 ;;
+              *) echo "omarchy-theme-seed: leaving $target alone, it links outside the Nix store" >&2 ;;
+            esac
+          elif [[ -e $target && ! -f $target ]]; then
+            echo "omarchy-theme-seed: leaving $target alone, it is not a regular file" >&2
+          elif [[ ! -e $target ]]; then
+            write=1
+          fi
+          if (( write )); then
+            cp ${lib.escapeShellArg "${file}"} "$target.omarchy-seed.$$"
+            chmod 0644 "$target.omarchy-seed.$$"
+            mv -f "$target.omarchy-seed.$$" "$target"
+          fi
+        '') files
       )}
     '';
 
@@ -130,24 +127,21 @@ rec {
   # The link names the directory, not ~/.config/omarchy/themes/<name>: a switch
   # replaces the theme directory in place, and a link to the pre-switch tree
   # would leave every one of those readers on the theme that just went away.
-  compatLinkScript =
-    pkgs.writeShellScript "omarchy-theme-link-current" ''
-      set -euo pipefail
-      compat="$HOME/.config/omarchy/current/theme"
-      state="$HOME/.local/state/omarchy/current/theme"
+  compatLinkScript = pkgs.writeShellScript "omarchy-theme-link-current" ''
+    set -euo pipefail
+    compat="$HOME/.config/omarchy/current/theme"
+    state="$HOME/.local/state/omarchy/current/theme"
 
-      mkdir -p "$(dirname "$compat")"
-      # A populated real directory here is not this module's to replace.
-      if [[ -d $compat && ! -L $compat ]] && [[ -n $(ls -A "$compat" 2>/dev/null) ]]; then
-        echo "omarchy-theme-link-current: leaving $compat alone, it is a real directory" >&2
-        exit 0
-      fi
-      ln -nsf "$state" "$compat"
-    '';
+    mkdir -p "$(dirname "$compat")"
+    # A populated real directory here is not this module's to replace.
+    if [[ -d $compat && ! -L $compat ]] && [[ -n $(ls -A "$compat" 2>/dev/null) ]]; then
+      echo "omarchy-theme-link-current: leaving $compat alone, it is a real directory" >&2
+      exit 0
+    fi
+    ln -nsf "$state" "$compat"
+  '';
 
-  # Restores the configured theme after a rebuild changed it, keeping the
-  # background the user picked: the switch only reselects the theme, and the
-  # theme-backgrounds record makes it pick the same still again.
+  # Reselects the configured theme using the normal per-theme wallpaper rules.
   resetScript =
     {
       themeName,
@@ -158,7 +152,7 @@ rec {
         echo "omarchy-theme-reset: omarchy-theme-set is not on PATH" >&2
         exit 1
       fi
-      OMARCHY_THEME_SKIP_BACKGROUND=1 omarchy-theme-set ${lib.escapeShellArg themeName}
+      omarchy-theme-set ${lib.escapeShellArg themeName}
       echo "Selected the ${themeName} theme"
     '';
 }

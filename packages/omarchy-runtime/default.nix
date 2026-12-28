@@ -1,6 +1,9 @@
 {
   lib,
   makeWrapper,
+  dconf,
+  glib,
+  gsettings-desktop-schemas,
   python3,
   stdenvNoCC,
   source,
@@ -112,15 +115,39 @@ stdenvNoCC.mkDerivation {
     rm -rf "$NEXT_THEME_PATH"' \
       --replace-fail 'rm -rf "$CURRENT_THEME_PATH"' \
       'chmod -R u+w "$CURRENT_THEME_PATH" 2>/dev/null || true
-    rm -rf "$CURRENT_THEME_PATH"'
+    rm -rf "$CURRENT_THEME_PATH" || exit 1' \
+      --replace-fail 'cp -r "$OMARCHY_THEMES_PATH/$THEME_NAME/"*' 'cp -rL "$OMARCHY_THEMES_PATH/$THEME_NAME/"*' \
+      --replace-fail 'omarchy-theme-set-templates' 'chmod -R u+w "$NEXT_THEME_PATH" || exit 1
+    omarchy-theme-set-templates || exit 1' \
+      --replace-fail 'INSTALLED_THEME_DENIED=(alacritty.toml foot.ini ghostty.conf kitty.conf vscode.json)' \
+        'INSTALLED_THEME_DENIED=(alacritty.toml foot.ini ghostty.conf kitty.conf tmux.conf vscode.json)'
 
-    # Upstream's version of this resets gtk-theme and icon-theme to Adwaita on
-    # every switch. Here both are Nix's: a consumer declares gtk.theme and
-    # gtk.iconTheme and Home Manager writes them on every activation, so the
-    # reset would only drop the declared theme until the next rebuild. Keep the
-    # colour scheme, which really does follow the theme, and drop the other two.
-    cp ${./overrides/omarchy-theme-set-gnome} "$out/share/omarchy/bin/omarchy-theme-set-gnome"
-    chmod +x "$out/share/omarchy/bin/omarchy-theme-set-gnome"
+    substituteInPlace "$out/share/omarchy/bin/omarchy-theme-set-tmux" \
+      --replace-fail 'signal_tmux_panes
+    queue_refresh_tmux_clients' 'signal_tmux_panes
+    if [[ -f "$CURRENT_THEME_PATH/tmux.conf" ]]; then
+      queue_tmux_command source-file "$CURRENT_THEME_PATH/tmux.conf"
+    fi
+    queue_refresh_tmux_clients'
+
+    substituteInPlace "$out/share/omarchy/shell/Commons/Color.qml" \
+      --replace-fail 'warning = nextWarning' 'warning = named.warning || nextWarning'
+
+    substituteInPlace "$out/share/omarchy/bin/omarchy-theme-color" \
+      --replace-fail '  THEME_COLORS[cursor]="''${THEME_COLORS[bright_foreground]}"' \
+        '  [[ ''${THEME_COLORS[cursor]} ]] || THEME_COLORS[cursor]="''${THEME_COLORS[bright_foreground]}"'
+
+    cp ${./overrides/omarchy-theme-set-gnome} "$out/share/omarchy/bin/omarchy-theme-set-gnome.upstream"
+    chmod +x "$out/share/omarchy/bin/omarchy-theme-set-gnome.upstream"
+    rm "$out/share/omarchy/bin/omarchy-theme-set-gnome"
+    makeWrapper "$out/share/omarchy/bin/omarchy-theme-set-gnome.upstream" "$out/share/omarchy/bin/omarchy-theme-set-gnome" \
+      --prefix PATH : "${
+        lib.makeBinPath [
+          dconf
+          glib
+        ]
+      }" \
+      --prefix XDG_DATA_DIRS : "${gsettings-desktop-schemas}/share/gsettings-schemas/${gsettings-desktop-schemas.name}"
 
     # Upstream intentionally relies on Arch's ambient PATH. Keep the source
     # scripts unchanged, but make the shell entrypoint, IPC client, and restart

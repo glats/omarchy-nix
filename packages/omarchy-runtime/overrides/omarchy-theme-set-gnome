@@ -1,19 +1,7 @@
 #!/usr/bin/env bash
 
-# omarchy:summary=Apply the current theme's colour scheme to GNOME's colour mode
+# omarchy:summary=Apply the current theme's GNOME interface settings
 # omarchy:hidden=true
-
-# Upstream's version of this script also sets gtk-theme and icon-theme on every
-# switch, to Adwaita light or Adwaita dark. In this repo those two settings are
-# Nix's: a consumer declares gtk.theme and gtk.iconTheme and Home Manager writes
-# them on every activation. Letting the switch overwrite the dconf keys would
-# make the declared values non-authoritative, so after any theme pick GTK apps
-# would drop the consumer's theme and icons for Adwaita until the next rebuild.
-#
-# Only the colour scheme is left to the switch, because that one really does
-# follow the theme: `prefer-light` for a light theme, `prefer-dark` otherwise.
-# That is the part GTK needs to render its widgets for a light or dark palette,
-# and it does not fight what Nix declared.
 
 # gsettings needs a user DBus session. During ISO installs this command can be
 # reached from arch-chroot while applying the initial Omarchy theme; defer until
@@ -41,4 +29,17 @@ if [[ $mode == "light" ]]; then
   set_if_changed color-scheme "prefer-light"
 else
   set_if_changed color-scheme "prefer-dark"
+fi
+
+if [[ -f $HOME/.config/omarchy/theme-gtk-defaults ]]; then
+  if [[ $(<"$THEME_DIR/../theme.name") == glats ]]; then
+    gsettings reset org.gnome.desktop.interface gtk-theme
+    gsettings reset org.gnome.desktop.interface icon-theme
+  elif [[ $mode == "light" ]]; then
+    set_if_changed gtk-theme "Adwaita"
+    set_if_changed icon-theme "Adwaita"
+  else
+    set_if_changed gtk-theme "Adwaita-dark"
+    set_if_changed icon-theme "Adwaita"
+  fi
 fi

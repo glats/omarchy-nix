@@ -24,6 +24,7 @@ let
     mode = "dark";
 
     accent = hex p.base0D;
+    warning = "#c4a35a";
     selection = hex p.base02;
     muted = hex p.base03;
 
@@ -35,6 +36,8 @@ let
     lighter_background = hex p.base01;
 
     foreground = hex p.base05;
+    cursor = hex p.base05;
+    selection_foreground = hex p.base05;
     # base03 is the palette's "comments" grey, which is what a dimmed label is.
     dark_foreground = hex p.base03;
     light_foreground = hex p.base04;
@@ -49,13 +52,47 @@ let
     magenta = hex p.base0E;
     brown = hex p.base0F;
 
-    bright_red = hex p.base09;
+    bright_red = hex p.base08;
     bright_yellow = hex p.base0A;
     bright_green = hex p.base0B;
     bright_cyan = hex p.base0C;
     bright_blue = hex p.base0D;
     bright_magenta = hex p.base0E;
   };
+
+  ansi = map (base: p.${"base${base}"}) [
+    "00"
+    "08"
+    "0B"
+    "0A"
+    "0D"
+    "0E"
+    "0C"
+    "05"
+    "03"
+    "08"
+    "0B"
+    "0A"
+    "0D"
+    "0E"
+    "0C"
+    "07"
+    "09"
+    "0F"
+    "01"
+    "02"
+    "04"
+    "06"
+  ];
+  indexed = render: lib.concatStrings (lib.imap0 render ansi);
+  footIndex =
+    i:
+    if i < 8 then
+      "regular${toString i}"
+    else if i < 16 then
+      "bright${toString (i - 8)}"
+    else
+      toString i;
 
   colorsToml =
     "# glats: the palette Nix installs, as a 4.6.3 theme.\n"
@@ -73,6 +110,42 @@ in
   # template, which is how a theme pins a value the template would guess.
   files = {
     "colors.toml" = pkgs.writeText "glats-colors.toml" colorsToml;
+
+    "foot.ini" = pkgs.writeText "glats-foot.ini" (
+      ''
+        [colors-dark]
+        foreground=${p.base05}
+        background=${p.base00}
+        alpha=0.8
+        cursor=${p.base00} ${p.base05}
+        selection-background=${p.base02}
+        selection-foreground=${p.base05}
+      ''
+      + indexed (i: value: "${footIndex i}=${value}\n")
+    );
+
+    "ghostty.conf" = pkgs.writeText "glats-ghostty.conf" (
+      ''
+        background = #${p.base00}
+        foreground = #${p.base05}
+        cursor-color = #${p.base05}
+        selection-background = #${p.base02}
+        selection-foreground = #${p.base05}
+      ''
+      + indexed (i: value: "palette = ${toString i}=#${value}\n")
+    );
+
+    "kitty.conf" = pkgs.writeText "glats-kitty.conf" (
+      ''
+        background #${p.base00}
+        foreground #${p.base05}
+        cursor #${p.base05}
+        selection_background #${p.base02}
+        selection_foreground #${p.base00}
+        dynamic_background_opacity yes
+      ''
+      + indexed (i: value: "color${toString i} #${value}\n")
+    );
 
     # The compositor's borders are the one thing worth pinning: the generated
     # file takes its active border from the accent and its inactive one from a

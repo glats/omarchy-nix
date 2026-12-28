@@ -20,11 +20,12 @@
 #   * A light theme reports mode = "light" and a dark one "dark", which is what
 #     the GTK, Qt and app theme setters branch on.
 #
-# The stubs never reach a session: no bus address, no runtime dir, no compositor
-# signature. Headless is what keeps the switch off the session, so an empty call
-# record proves none of them ran.
+# The stubs never reach a session: the bus address and runtime dir are isolated.
+# An empty call record proves the headless switch did not invoke those commands.
 let
   runtime = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.omarchy-runtime;
+  themeConfig = import ../modules/home-manager/lib/quattro-theme-config.nix { inherit pkgs lib; };
+  reset = themeConfig.resetScript { themeName = "glats"; };
 
   # glats as a theme directory that came from the store: a palette and a
   # backgrounds/ subdirectory, 0555/0444 throughout, exactly what a packaged
@@ -96,74 +97,77 @@ let
   ];
 in
 pkgs.runCommand "quattro-theme-switch" { nativeBuildInputs = [ pkgs.bash ]; } ''
-  set -euo pipefail
+    set -euo pipefail
 
-  export HOME=$(mktemp -d)
-  export PATH=${stubs}/bin:${runtime}/share/omarchy/bin:${toolPath}
-  export OMARCHY_PATH=${runtime}/share/omarchy
-  # The runtime's own tree: the themes carry colours and no stills, so the
-  # read-only backgrounds/ below is the only one in play. This is also the
-  # layout omarchy-runtime installs, which is what the switch reads by default.
-  export OMARCHY_PACKAGED_THEMES_PATH=${runtime}/share/omarchy/themes
-  export OMARCHY_THEME_HEADLESS=1
-  unset DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR HYPRLAND_INSTANCE_SIGNATURE WAYLAND_DISPLAY DISPLAY
+    export HOME=$(mktemp -d)
+    export PATH=${stubs}/bin:${runtime}/share/omarchy/bin:${toolPath}
+    export OMARCHY_PATH=${runtime}/share/omarchy
+    # The runtime's own tree: the themes carry colours and no stills, so the
+    # read-only backgrounds/ below is the only one in play. This is also the
+    # layout omarchy-runtime installs, which is what the switch reads by default.
+    export OMARCHY_PACKAGED_THEMES_PATH=${runtime}/share/omarchy/themes
+    export OMARCHY_THEME_HEADLESS=1
+    export XDG_RUNTIME_DIR="$HOME/run"
+    mkdir -m 700 "$XDG_RUNTIME_DIR"
+    export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/test-bus"
+    unset HYPRLAND_INSTANCE_SIGNATURE WAYLAND_DISPLAY DISPLAY
 
-  state="$HOME/.local/state/omarchy/current"
-  theme_dir="$state/theme"
-  fail() {
-    echo "FAIL: $*" >&2
-    exit 1
-  }
+    state="$HOME/.local/state/omarchy/current"
+    theme_dir="$state/theme"
+    fail() {
+      echo "FAIL: $*" >&2
+      exit 1
+    }
 
-  # A theme of the user's own that came from the store, with the store's modes.
-  mkdir -p "$HOME/.config/omarchy/themes"
-  cp -r ${glats}/share/omarchy/themes/glats "$HOME/.config/omarchy/themes/glats"
-  [[ $(stat -c '%a' "$HOME/.config/omarchy/themes/glats/backgrounds") == 555 ]] ||
-    fail "the fixture is not read-only; it would not exercise the removal"
+    # A theme of the user's own that came from the store, with the store's modes.
+    mkdir -p "$HOME/.config/omarchy/themes"
+    cp -r ${glats}/share/omarchy/themes/glats "$HOME/.config/omarchy/themes/glats"
+    [[ $(stat -c '%a' "$HOME/.config/omarchy/themes/glats/backgrounds") == 555 ]] ||
+      fail "the fixture is not read-only; it would not exercise the removal"
 
-  switch() {
-    local name="$1" expect_mode="$2" expect_background="$3"
-    omarchy-theme-set "$name" >"$HOME/switch-$name.log" 2>&1 ||
-      fail "switching to $name exited non-zero:
-$(cat "$HOME/switch-$name.log")"
-    [[ $(cat "$state/theme.name") == "$name" ]] ||
-      fail "theme.name is $(cat "$state/theme.name") after switching to $name"
-    [[ -f $theme_dir/colors.toml ]] || fail "$name left no colors.toml"
-    grep -qxF "background = \"$expect_background\"" "$theme_dir/colors.toml" ||
-      fail "$name's colors.toml does not hold its own background:
-$(cat "$theme_dir/colors.toml")"
-    grep -qxF "mode = \"$expect_mode\"" "$theme_dir/colors.toml" ||
-      fail "$name's colors.toml does not report $expect_mode"
-    # What the shell, the compositor and the terminal read is rendered from the
-    # theme that is in place, not left over from the one before it.
-    for file in hyprland.lua shell.toml foot.ini ghostty.conf; do
-      [[ -f $theme_dir/$file ]] || fail "$name generated no $file"
-    done
-  }
+    switch() {
+      local name="$1" expect_mode="$2" expect_background="$3"
+      omarchy-theme-set "$name" >"$HOME/switch-$name.log" 2>&1 ||
+        fail "switching to $name exited non-zero:
+  $(cat "$HOME/switch-$name.log")"
+      [[ $(cat "$state/theme.name") == "$name" ]] ||
+        fail "theme.name is $(cat "$state/theme.name") after switching to $name"
+      [[ -f $theme_dir/colors.toml ]] || fail "$name left no colors.toml"
+      grep -qxF "background = \"$expect_background\"" "$theme_dir/colors.toml" ||
+        fail "$name's colors.toml does not hold its own background:
+  $(cat "$theme_dir/colors.toml")"
+      grep -qxF "mode = \"$expect_mode\"" "$theme_dir/colors.toml" ||
+        fail "$name's colors.toml does not report $expect_mode"
+      # What the shell, the compositor and the terminal read is rendered from the
+      # theme that is in place, not left over from the one before it.
+      for file in hyprland.lua shell.toml foot.ini ghostty.conf; do
+        [[ -f $theme_dir/$file ]] || fail "$name generated no $file"
+      done
+    }
 
-  # The first switch copies the 0555 backgrounds/ in; the second is the one that
-  # could not empty the tree it left behind.
-  switch glats dark '#000000'
-  [[ $(stat -c '%a' "$theme_dir/backgrounds") == 555 ]] ||
-    fail "the copied backgrounds/ lost the store's mode; the fixture proves nothing"
+    switch glats dark '#000000'
+    [[ -w $theme_dir/backgrounds && -w $theme_dir/backgrounds/0-black.png ]] ||
+      fail "the staged theme is still read-only"
+    chmod u-w "$theme_dir/backgrounds"
 
-  switch tokyo-night dark '#1a1b26'
-  switch catppuccin-latte light '#eff1f5'
-  switch glats dark '#000000'
+    switch tokyo-night dark '#1a1b26'
+    switch catppuccin-latte light '#eff1f5'
+    ${reset}/bin/omarchy-theme-reset
+    [[ -f $state/background ]] || fail "reset left a dangling wallpaper link"
 
-  # Back on glats, from a store tree that had to be reclaimed twice.
-  [[ $(cat "$state/theme.name") == glats ]] || fail "the last switch did not land on glats"
-  [[ -f $theme_dir/backgrounds/0-black.png ]] ||
-    fail "glats came back without its own background"
+    # Back on glats, from a store tree that had to be reclaimed twice.
+    [[ $(cat "$state/theme.name") == glats ]] || fail "the last switch did not land on glats"
+    [[ -f $theme_dir/backgrounds/0-black.png ]] ||
+      fail "glats came back without its own background"
 
-  # Headless is what keeps this off the session: the switch stages, renders and
-  # swaps the theme without asking the shell, the compositor, the bus or the
-  # service manager to do anything, so nothing may be recorded.
-  [[ ! -s $HOME/calls.log ]] ||
-    fail "a session command ran: $(cat "$HOME/calls.log")"
+    # Headless is what keeps this off the session: the switch stages, renders and
+    # swaps the theme without asking the shell, the compositor, the bus or the
+    # service manager to do anything, so nothing may be recorded.
+    [[ ! -s $HOME/calls.log ]] ||
+      fail "a session command ran: $(cat "$HOME/calls.log")"
 
-  [[ -z $(find "$state" -maxdepth 1 -name 'next-theme' -print -quit) ]] ||
-    fail "the staging directory survived the last switch"
+    [[ -z $(find "$state" -maxdepth 1 -name 'next-theme' -print -quit) ]] ||
+      fail "the staging directory survived the last switch"
 
-  touch "$out"
+    touch "$out"
 ''

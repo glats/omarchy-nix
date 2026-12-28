@@ -10,26 +10,29 @@ let
   system = pkgs.stdenv.hostPlatform.system;
   runtime = inputs.self.packages.${system}.omarchy-runtime;
   wallpapers = inputs.self.packages.${system}.omarchy-themes-backgrounds;
-  runtimePath = "${config.home.homeDirectory}/.local/share/omarchy/quattro";
 
   # omarchy.quattro.shell.style used to reach the shell only as the Nix-owned
   # ~/.local/state/omarchy/current/theme/shell.toml, which theme mode stops
   # declaring. Ship it in the seeded theme instead, so the option keeps working:
-  # it lands as a file the theme provides, and the renderer leaves a file the
-  # theme shipped alone. Empty stays empty, so the generated template is used.
+  # it lands as a file the theme provides, and the renderer leaves it alone.
   declarativeStyle = (pkgs.formats.toml { }).generate "glats-shell-style.toml" cfg.shell.style;
 
   theme = import ./lib/quattro-theme-glats.nix {
     inherit lib pkgs;
     palette = config.colorScheme.palette;
     backgrounds = ../../config/themes/glats/backgrounds/0-black.png;
-    shellStyle = lib.optionalAttrs (cfg.shell.style != { }) {
-      "shell.toml" = declarativeStyle;
-    };
+    shellStyle."shell.toml" = declarativeStyle;
   };
   themeConfig = import ./lib/quattro-theme-config.nix { inherit pkgs lib; };
+  btopTheme = ".config/btop/themes/${
+    if config.omarchy.theme == null then "glats" else config.omarchy.theme
+  }.theme";
   seedTheme = themeConfig.seedScript {
-    files = theme.files;
+    files =
+      theme.files
+      // lib.optionalAttrs (builtins.hasAttr btopTheme config.home.file) {
+        "btop.theme" = config.home.file.${btopTheme}.source;
+      };
     themeName = cfg.theme.name;
     themesPath = "$HOME/.config/omarchy/themes";
   };
@@ -54,7 +57,7 @@ let
     util-linux
   ];
   seedCurrentWrapped = pkgs.writeShellScript "omarchy-theme-seed-current" ''
-    export OMARCHY_PATH=${lib.escapeShellArg runtimePath}
+    export OMARCHY_PATH=${lib.escapeShellArg "${runtime}/share/omarchy"}
     export PATH=${lib.makeBinPath switchTools}:${lib.escapeShellArg "${runtime}/share/omarchy/bin"}:$PATH
     exec ${seedCurrent}
   '';
@@ -86,9 +89,13 @@ in
     home.sessionVariables = lib.optionalAttrs cfg.theme.wallpapers {
       OMARCHY_PACKAGED_THEMES_PATH = "${wallpapers}/share/omarchy/themes";
     };
-    xdg.configFile."environment.d/90-omarchy-quattro.conf".text = lib.optionalString cfg.theme.wallpapers ''
-      OMARCHY_PACKAGED_THEMES_PATH=${wallpapers}/share/omarchy/themes
-    '';
+    xdg.configFile."environment.d/90-omarchy-quattro.conf".text =
+      lib.optionalString cfg.theme.wallpapers ''
+        OMARCHY_PACKAGED_THEMES_PATH=${wallpapers}/share/omarchy/themes
+      '';
+    systemd.user.services.omarchy-shell.Service.Environment = lib.mkIf cfg.shell.enable [
+      "OMARCHY_PACKAGED_THEMES_PATH=${wallpapers}/share/omarchy/themes"
+    ];
 
     # The renderer reads user templates before upstream's and skips any name
     # the theme shipped itself, so this adds hyprlock.conf to every theme and
@@ -107,23 +114,17 @@ in
     # A link to the directory, not to ~/.config/omarchy/themes/<name>: the
     # switch replaces the theme directory in place, and a link to the old tree
     # would keep every one of those readers on the theme before the switch.
-    home.activation.linkQuattroThemeCompat =
-      lib.hm.dag.entryAfter
-        [
-          "linkGeneration"
-          "seedQuattroCurrentTheme"
-        ]
-        "run ${compatLink}";
+    home.activation.linkQuattroThemeCompat = lib.hm.dag.entryAfter [
+      "linkGeneration"
+      "seedQuattroCurrentTheme"
+    ] "run ${compatLink}";
 
     # Select it once. Ordering after linkGeneration is what makes the migration
     # from the old store links work: linkGeneration removes the three links this
     # module used to declare, and the switch then fills the directory they left.
-    home.activation.seedQuattroCurrentTheme =
-      lib.hm.dag.entryAfter
-        [
-          "linkGeneration"
-          "seedQuattroTheme"
-        ]
-        "run ${seedCurrentWrapped}";
+    home.activation.seedQuattroCurrentTheme = lib.hm.dag.entryAfter [
+      "linkGeneration"
+      "seedQuattroTheme"
+    ] "run ${seedCurrentWrapped}";
   };
 }
