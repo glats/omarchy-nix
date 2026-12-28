@@ -22,12 +22,7 @@ rustPlatform.buildRustPackage rec {
     hash = "sha256-9uvcYUXPExFEUZq2VdvSZz6n2foqiPqyD9CMphgBCTw=";
   };
 
-  # Cargo.lock pins ttfx to a git tag; importCargoLock fetches it from there,
-  # so the whole dependency set stays locked.
-  cargoLock = {
-    lockFile = "${src}/Cargo.lock";
-    outputHashes."ttfx-0.5.1" = "sha256-/cECljrthspJsg6fgWMm4QIv8V3FJLuP/pbZoRKFVAc=";
-  };
+  cargoHash = "sha256-GnXuI+ceJpNz9npfLE9KpoQHU7MgYD9SnUKgNwfmTgM=";
 
   nativeBuildInputs = [ pkg-config ];
 
