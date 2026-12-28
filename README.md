@@ -142,16 +142,12 @@ omarchy = {
 - `catppuccin`
 - `catppuccin-latte` (light)
 - `rose-pine`
-- `rose-pine-dawn` (light)
-- `rose-pine-moon`
 - `nord`
 - `gruvbox`
-- `gruvbox-light` (light)
 - `flexoki-light` (light)
 - `matte-black`
 - `ethereal`
 - `hackerman`
-- `osaka-jade`
 - `ristretto`
 
 **Light theme auto-detection:**
@@ -160,13 +156,7 @@ omarchy.light_theme_detection = {
   enable = true;  # default
   light_theme_mappings = {
     "tokyo-night" = "catppuccin-latte";
-    "kanagawa" = "rose-pine-dawn";
-    "everforest" = "gruvbox-light";
     "catppuccin" = "catppuccin-latte";
-    "rose-pine" = "rose-pine-dawn";
-    "rose-pine-moon" = "rose-pine-dawn";
-    "nord" = "gruvbox-light";
-    "gruvbox" = "gruvbox-light";
   };
 };
 ```

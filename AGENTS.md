@@ -57,9 +57,9 @@ Both modules source options from `config.nix`. The HM module copies NixOS-level 
 
 All defined in `config.nix`. Required: `username`, `full_name`, `email_address`, `theme`.
 
-### Themes (23 total)
+### Themes (19 total)
 
-tokyo-night, kanagawa, everforest, catppuccin, catppuccin-latte, rose-pine, rose-pine-dawn, rose-pine-moon, nord, gruvbox, gruvbox-light, flexoki-light, matte-black, ethereal, hackerman, osaka-jade, ristretto, miasma, vantablack, white, retro-82, lumon, **glats**
+tokyo-night, kanagawa, everforest, catppuccin, catppuccin-latte, rose-pine, nord, gruvbox, flexoki-light, matte-black, ethereal, hackerman, ristretto, miasma, vantablack, white, retro-82, lumon, **glats**
 
 `glats` is fork-specific (`custom-scheme = true` in `modules/themes.nix`).
 

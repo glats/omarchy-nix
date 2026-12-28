@@ -19,16 +19,6 @@
     vscode-theme = "Rosé Pine";
   };
 
-  "rose-pine-dawn" = {
-    base16-theme = "rose-pine-dawn";
-    vscode-theme = "Rosé Pine Dawn";
-  };
-
-  "rose-pine-moon" = {
-    base16-theme = "rose-pine-moon";
-    vscode-theme = "Rosé Pine Moon";
-  };
-
   "kanagawa" = {
     base16-theme = "kanagawa";
     vscode-theme = "Kanagawa";
@@ -47,11 +37,6 @@
   "gruvbox" = {
     base16-theme = "gruvbox-dark-hard";
     vscode-theme = "Gruvbox Dark Hard";
-  };
-
-  "gruvbox-light" = {
-    base16-theme = "gruvbox-light-medium";
-    vscode-theme = "Gruvbox Light Medium";
   };
 
   "flexoki-light" = {
@@ -75,12 +60,6 @@
   "hackerman" = {
     base16-theme = "hackerman";
     vscode-theme = "Hackerman";
-    custom-scheme = true;
-  };
-
-  "osaka-jade" = {
-    base16-theme = "osaka-jade";
-    vscode-theme = "Ocean Green: Dark";
     custom-scheme = true;
   };
 

@@ -53,30 +53,6 @@
     };
   };
 
-  osaka-jade = {
-    slug = "osaka-jade";
-    name = "Osaka Jade";
-    author = "Omarchy (port by omarchy-nix)";
-    palette = {
-      base00 = "11221C"; # Default Background (dark green-black)
-      base01 = "192b24"; # Lighter Background
-      base02 = "364538"; # Selection Background
-      base03 = "32473B"; # Comments, Invisibles
-      base04 = "C1C497"; # Dark Foreground (beige)
-      base05 = "e6d8ba"; # Default Foreground (cream)
-      base06 = "f0e8cc"; # Light Foreground
-      base07 = "faf5e8"; # Light Background
-      base08 = "E67D64"; # Variables (coral/red)
-      base09 = "DEB266"; # Integers (orange/gold)
-      base0A = "E1B55E"; # Classes (yellow)
-      base0B = "81B8A8"; # Strings (teal)
-      base0C = "71CEAD"; # Regex (jade - active border)
-      base0D = "71CEAD"; # Functions (jade)
-      base0E = "D6D5BC"; # Keywords (beige)
-      base0F = "BFD99A"; # Deprecated (lime green)
-    };
-  };
-
   ristretto = {
     slug = "ristretto";
     name = "Ristretto";

@@ -265,7 +265,7 @@ Both modules import their options from `config.nix`, which defines all user-conf
 6. All application modules receive the colorScheme via `config.colorScheme`
 
 **Custom Themes**:
-- Custom base16 schemes (ethereal, hackerman, osaka-jade, ristretto, miasma, vantablack, white, retro-82, lumon) are defined in `modules/custom-base16-schemes.nix`
+- Custom base16 schemes (ethereal, hackerman, ristretto, miasma, vantablack, white, retro-82, lumon) are defined in `modules/custom-base16-schemes.nix`
 - Marked with `custom-scheme = true` in `modules/themes.nix`
 
 **Theme Files**:
@@ -279,7 +279,7 @@ Both modules import their options from `config.nix`, which defines all user-conf
 **Main Configuration** (`config.nix`):
 - Defines all user-configurable options using NixOS module system
 - Required options: `username`, `full_name`, `email_address`, `theme`
-- Theme options: tokyo-night, kanagawa, everforest, catppuccin, catppuccin-latte, rose-pine, rose-pine-dawn, rose-pine-moon, nord, gruvbox, gruvbox-light, flexoki-light, matte-black, ethereal, hackerman, osaka-jade, ristretto, miasma, vantablack, white, retro-82, lumon
+- Theme options: tokyo-night, kanagawa, everforest, catppuccin, catppuccin-latte, rose-pine, nord, gruvbox, flexoki-light, matte-black, ethereal, hackerman, ristretto, miasma, vantablack, white, retro-82, lumon
 - Optional features: `gaming.enable`, `nvidia.enable`, `office_suite.enable`, `seamless_boot.enable`, `fido2_auth.enable`, `firewall.enable`
 - Light theme detection: `light_theme_detection.enable`, `light_theme_detection.light_theme_mappings`
 

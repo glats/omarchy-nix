@@ -15,11 +15,8 @@ THEMES=(
     "catppuccin"
     "catppuccin-latte"
     "rose-pine"
-    "rose-pine-dawn"
-    "rose-pine-moon"
     "nord"
     "gruvbox"
-    "gruvbox-light"
 )
 
 # Theme descriptions for better UX
@@ -30,15 +27,12 @@ declare -A THEME_DESCRIPTIONS=(
     ["catppuccin"]="Catppuccin - Soothing pastel theme for the high-spirited"
     ["catppuccin-latte"]="Catppuccin Latte - Light variant of Catppuccin"
     ["rose-pine"]="Rose Pine - Soho vibes with natural colors"
-    ["rose-pine-dawn"]="Rose Pine Dawn - Light variant with warm tones"
-    ["rose-pine-moon"]="Rose Pine Moon - Darker variant with cool tones"
     ["nord"]="Nord - Arctic, north-bluish color palette"
     ["gruvbox"]="Gruvbox - Retro groove color scheme"
-    ["gruvbox-light"]="Gruvbox Light - Light variant of the retro groove theme"
 )
 
 # Light themes for automatic light mode detection
-LIGHT_THEMES=("catppuccin-latte" "rose-pine-dawn" "gruvbox-light")
+LIGHT_THEMES=("catppuccin-latte")
 
 usage() {
     echo "Usage: $SCRIPT_NAME [THEME_NAME] [--light-mode] [--dark-mode] [--list] [--help]"

@@ -21,16 +21,12 @@ lib: {
         "catppuccin"
         "catppuccin-latte"
         "rose-pine"
-        "rose-pine-dawn"
-        "rose-pine-moon"
         "nord"
         "gruvbox"
-        "gruvbox-light"
         "flexoki-light"
         "matte-black"
         "ethereal"
         "hackerman"
-        "osaka-jade"
         "ristretto"
         "miasma"
         "vantablack"
@@ -424,13 +420,7 @@ lib: {
             type = lib.types.attrsOf lib.types.str;
             default = {
               "tokyo-night" = "catppuccin-latte";
-              "kanagawa" = "rose-pine-dawn";
-              "everforest" = "gruvbox-light";
               "catppuccin" = "catppuccin-latte";
-              "rose-pine" = "rose-pine-dawn";
-              "rose-pine-moon" = "rose-pine-dawn";
-              "nord" = "gruvbox-light";
-              "gruvbox" = "gruvbox-light";
             };
             description = "Mapping of dark themes to their light counterparts";
           };

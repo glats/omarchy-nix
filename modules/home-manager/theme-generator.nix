@@ -21,10 +21,11 @@
 #
 # A symlink at `~/.config/omarchy/current/theme` points to the active theme.
 inputs:
-{ config
-, pkgs
-, lib
-, ...
+{
+  config,
+  pkgs,
+  lib,
+  ...
 }:
 let
   themes = import ../themes.nix;
@@ -38,20 +39,7 @@ let
   # replaced by a generated hyprland.conf it never reads. Upstream's themes stay
   # untouched, and glats is installed from the theme module instead.
   omarchyOwnsTheme = config.omarchy.quattro.theme.enable or false;
-  themeNames =
-    if omarchyOwnsTheme then [ ] else builtins.attrNames themes;
-
-  # Some themes share a directory in `config/themes/` (e.g. rose-pine-dawn
-  # reuses the rose-pine assets for backgrounds and extras).
-  themeSourceMap = {
-    "rose-pine-dawn" = "rose-pine";
-    "rose-pine-moon" = "rose-pine";
-    "gruvbox-light" = "gruvbox";
-  };
-
-  getThemeSource =
-    themeName:
-    if builtins.hasAttr themeName themeSourceMap then themeSourceMap.${themeName} else themeName;
+  themeNames = if omarchyOwnsTheme then [ ] else builtins.attrNames themes;
 
   # Resolve the base16 palette for a theme name. Returns a flat attrset
   # with base00..base0F keys (hex strings, no leading `#`).
@@ -394,7 +382,7 @@ let
   mkBackgrounds =
     themeName:
     let
-      sourceName = getThemeSource themeName;
+      sourceName = themeName;
       sourceDir = ../../config/themes/${sourceName}/backgrounds;
     in
     if builtins.pathExists sourceDir then
@@ -412,13 +400,11 @@ let
   mkExtras =
     themeName:
     let
-      sourceName = getThemeSource themeName;
+      sourceName = themeName;
       sourceDir = ../../config/themes/${sourceName};
-      existingFiles = lib.filter
-        (
-          name: builtins.pathExists (sourceDir + "/${name}")
-        )
-        additionalStaticFiles;
+      existingFiles = lib.filter (
+        name: builtins.pathExists (sourceDir + "/${name}")
+      ) additionalStaticFiles;
     in
     lib.genAttrs existingFiles (name: {
       source = sourceDir + "/${name}";
@@ -435,12 +421,10 @@ let
       entries = (mkGeneratedFiles themeName) // (mkBackgrounds themeName) // (mkExtras themeName);
     in
     lib.listToAttrs (
-      lib.mapAttrsToList
-        (name: value: {
-          name = ".config/omarchy/themes/${themeName}/${name}";
-          inherit value;
-        })
-        entries
+      lib.mapAttrsToList (name: value: {
+        name = ".config/omarchy/themes/${themeName}/${name}";
+        inherit value;
+      }) entries
     );
 
   allThemeFiles = lib.foldl' (acc: themeName: acc // (mkThemeFileEntries themeName)) { } themeNames;
