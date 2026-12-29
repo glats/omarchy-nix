@@ -177,13 +177,22 @@ pkgs.runCommand "quattro-theme-switch" { nativeBuildInputs = [ pkgs.bash ]; } ''
     omarchy-theme-set-vscode 2>"$HOME/vscode.log" ||
       fail "omarchy-theme-set-vscode failed:
   $(cat "$HOME/vscode.log")"
-    [[ ! -L $HOME/.config/Code/User/settings.json ]] ||
-      fail "the vscode settings symlink survived the retint"
-    grep -q '"workbench.colorTheme": "Omarchy"' "$HOME/.config/Code/User/settings.json" ||
-      fail "the retint wrote no colorTheme:
-  $(cat "$HOME/.config/Code/User/settings.json")"
+    [[ $(readlink -f "$HOME/.config/Code/User/settings.json") == ${vscodeSettings} ]] ||
+      fail "the vscode retint replaced a store-linked settings.json"
+    ! grep -q 'workbench.colorTheme' "$HOME/.config/Code/User/settings.json" ||
+      fail "the vscode retint edited a store-linked settings.json"
     [[ ! -s $HOME/vscode.log ]] ||
       fail "the vscode retint logged an error: $(cat "$HOME/vscode.log")"
+    rm "$HOME/.config/Code/User/settings.json"
+    printf '{\n  "workbench.colorTheme": "Old"\n}\n' >"$HOME/.config/Code/User/settings.json"
+    omarchy-theme-set-vscode 2>"$HOME/vscode-writable.log" ||
+      fail "omarchy-theme-set-vscode failed for a writable settings.json:
+  $(cat "$HOME/vscode-writable.log")"
+    grep -q '"workbench.colorTheme": "Omarchy"' "$HOME/.config/Code/User/settings.json" ||
+      fail "the retint did not update a writable settings.json:
+  $(cat "$HOME/.config/Code/User/settings.json")"
+    [[ ! -s $HOME/vscode-writable.log ]] ||
+      fail "the vscode retint logged an error: $(cat "$HOME/vscode-writable.log")"
 
     touch "$out"
 ''

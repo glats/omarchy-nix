@@ -133,8 +133,7 @@ stdenvNoCC.mkDerivation {
         local settings_target
         settings_target=$(readlink -f "$settings_path" 2>/dev/null || true)
         if [[ $settings_target == ${builtins.storeDir}/* ]]; then
-          cp --remove-destination "$settings_target" "$settings_path"
-          chmod u+w "$settings_path"
+          return 0
         fi
       fi
 
