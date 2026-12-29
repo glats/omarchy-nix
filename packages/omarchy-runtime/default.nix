@@ -120,7 +120,25 @@ stdenvNoCC.mkDerivation {
       --replace-fail 'omarchy-theme-set-templates' 'chmod -R u+w "$NEXT_THEME_PATH" || exit 1
     omarchy-theme-set-templates || exit 1' \
       --replace-fail 'INSTALLED_THEME_DENIED=(alacritty.toml foot.ini ghostty.conf kitty.conf vscode.json)' \
-        'INSTALLED_THEME_DENIED=(alacritty.toml foot.ini ghostty.conf kitty.conf tmux.conf vscode.json)'
+        'INSTALLED_THEME_DENIED=(alacritty.toml foot.ini ghostty.conf kitty.conf tmux.conf vscode.json)' \
+      --replace-fail '  omarchy-theme-set-browser' "" \
+      --replace-fail '  omarchy-theme-set-splash' ""
+
+    substituteInPlace "$out/share/omarchy/bin/omarchy-theme-set-vscode" \
+      --replace-fail '  omarchy-cmd-present "$editor_cmd" || return 0
+
+      local theme_name=""' '  omarchy-cmd-present "$editor_cmd" || return 0
+
+      if [[ -L $settings_path ]]; then
+        local settings_target
+        settings_target=$(readlink -f "$settings_path" 2>/dev/null || true)
+        if [[ $settings_target == ${builtins.storeDir}/* ]]; then
+          cp --remove-destination "$settings_target" "$settings_path"
+          chmod u+w "$settings_path"
+        fi
+      fi
+
+      local theme_name=""'
 
     substituteInPlace "$out/share/omarchy/bin/omarchy-theme-set-tmux" \
       --replace-fail 'signal_tmux_panes

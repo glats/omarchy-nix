@@ -73,9 +73,11 @@ let
     chmod 555 "$theme/backgrounds" "$theme"
   '';
 
+  vscodeSettings = pkgs.writeText "vscode-settings.json" "{\n}\n";
+
   stubs = pkgs.runCommand "quattro-theme-stubs" { } ''
     mkdir -p "$out/bin"
-    for command in hyprctl omarchy-shell gsettings dconf owe systemctl notify-send; do
+    for command in hyprctl omarchy-shell gsettings dconf owe systemctl notify-send code; do
       cat >"$out/bin/$command" <<EOF
     #!/bin/sh
     printf '%s %s\n' '$command' "\$*" >>"\$HOME/calls.log"
@@ -168,6 +170,20 @@ pkgs.runCommand "quattro-theme-switch" { nativeBuildInputs = [ pkgs.bash ]; } ''
 
     [[ -z $(find "$state" -maxdepth 1 -name 'next-theme' -print -quit) ]] ||
       fail "the staging directory survived the last switch"
+
+    mkdir -p "$HOME/.config/Code/User"
+    ln -s ${vscodeSettings} "$HOME/.config/Code/User/settings.json"
+    printf '{"type":"dark"}\n' >"$state/theme/vscode-theme.json"
+    omarchy-theme-set-vscode 2>"$HOME/vscode.log" ||
+      fail "omarchy-theme-set-vscode failed:
+  $(cat "$HOME/vscode.log")"
+    [[ ! -L $HOME/.config/Code/User/settings.json ]] ||
+      fail "the vscode settings symlink survived the retint"
+    grep -q '"workbench.colorTheme": "Omarchy"' "$HOME/.config/Code/User/settings.json" ||
+      fail "the retint wrote no colorTheme:
+  $(cat "$HOME/.config/Code/User/settings.json")"
+    [[ ! -s $HOME/vscode.log ]] ||
+      fail "the vscode retint logged an error: $(cat "$HOME/vscode.log")"
 
     touch "$out"
 ''
