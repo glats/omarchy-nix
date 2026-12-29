@@ -67,6 +67,9 @@ pkgs.runCommand "quattro-theme-mode" { nativeBuildInputs = [ pkgs.bash ]; } ''
     fail "the theme was not seeded as a writable file"
   [[ -f $theme/hyprland.lua ]] || fail "the theme has no hyprland.lua"
   [[ -f $theme/backgrounds/0-glats.png ]] || fail "the theme has no background"
+  [[ -f $theme/preview.png ]] || fail "the theme has no preview"
+  [[ $(od -An -tx1 -N8 "$theme/preview.png" | tr -d ' \n') == 89504e470d0a1a0a ]] ||
+    fail "the theme preview is not a PNG"
   for line in 'background = "#000000"' 'foreground = "#e0e0e0"' 'accent = "#1a8fff"' 'muted = "#767676"' 'red = "#f2201f"'; do
     grep -qxF "$line" "$theme/colors.toml" || fail "the theme lost $line"
   done
@@ -77,8 +80,10 @@ pkgs.runCommand "quattro-theme-mode" { nativeBuildInputs = [ pkgs.bash ]; } ''
 
   # 2. A colour the user edited is theirs.
   printf 'accent = "#abcdef"\n' >"$theme/colors.toml"
+  rm -f "$theme/preview.png"
   ${seed}
   grep -qxF 'accent = "#abcdef"' "$theme/colors.toml" || fail "seeding overwrote the user's edit"
+  [[ -f $theme/preview.png ]] || fail "seeding did not add the preview to an existing theme"
 
   # 3. A store link from the generation that declared these files is Home
   # Manager's, and yields to the current definition.

@@ -111,6 +111,8 @@ in
   files = {
     "colors.toml" = pkgs.writeText "glats-colors.toml" colorsToml;
 
+    "preview.png" = ../../../config/themes/glats/preview.png;
+
     "foot.ini" = pkgs.writeText "glats-foot.ini" (
       ''
         [colors-dark]
