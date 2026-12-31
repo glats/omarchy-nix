@@ -172,6 +172,16 @@ stdenvNoCC.mkDerivation {
     fi
     queue_refresh_tmux_clients'
 
+    substituteInPlace "$out/share/omarchy/shell/plugins/lock/Service.qml" \
+      --replace-fail 'command -v fprintd-list >/dev/null 2>&1; then LC_ALL=C fprintd-list' \
+        'command -v fprintd-list >/dev/null 2>&1 && ! omarchy-hw-laptop-closed; then LC_ALL=C fprintd-list' \
+      --replace-fail '    resumeFingerprint()' \
+        '    if (lockRequested && fingerprintPaused && typeof root.refreshFingerprintStatus === "function") root.refreshFingerprintStatus()
+        resumeFingerprint()' \
+      --replace-fail '      root.knownScreenCount = screens' \
+        '      root.knownScreenCount = screens
+          if (root.lockRequested) root.refreshFingerprintStatus()'
+
     substituteInPlace "$out/share/omarchy/shell/Commons/Color.qml" \
       --replace-fail 'warning = nextWarning' 'warning = named.warning || nextWarning'
 
