@@ -78,6 +78,8 @@ stdenvNoCC.mkDerivation {
       substituteInPlace "$out/share/omarchy/bin/$script" \
         --replace-fail '/usr/bin/python3' '${python3Env}/bin/python3'
     done
+    substituteInPlace "$out/share/omarchy/default/input-methods/typing_setup.py" \
+      --replace-fail '"/usr/bin/python3"' '"${python3Env}/bin/python3"'
 
     substituteInPlace "$out/share/omarchy/bin/omarchy-setup-input" \
       --replace-fail 'omarchy-pkg-add "''${packages[@]}"' ':'
@@ -101,18 +103,18 @@ stdenvNoCC.mkDerivation {
     # omarchy-shell for the toggle and lock checks, and those live in this tree.
     substituteInPlace "$out/share/omarchy/bin/omarchy-launch-signal" \
       --replace-fail 'elif [[ -x /usr/bin/signal-desktop ]]; then
-  exec setsid uwsm-app -- /usr/bin/signal-desktop
-else
-  exec omarchy-launch-floating-terminal-with-presentation omarchy-install-service-signal' 'elif command -v signal-desktop >/dev/null; then
-  exec setsid uwsm-app -- signal-desktop
-else
-  printf "Signal is not installed.\\n" >&2
-  exit 1'
+      exec setsid uwsm-app -- /usr/bin/signal-desktop
+    else
+      exec omarchy-launch-floating-terminal-with-presentation omarchy-install-service-signal' 'elif command -v signal-desktop >/dev/null; then
+      exec setsid uwsm-app -- signal-desktop
+    else
+      printf "Signal is not installed.\\n" >&2
+      exit 1'
 
     substituteInPlace "$out/share/omarchy/bin/omarchy-launch-spotify" \
       --replace-fail 'if [[ -x /usr/bin/spotify ]]; then
-  exec omarchy-launch-or-focus spotify "uwsm-app -- /usr/bin/spotify"' 'if command -v spotify >/dev/null; then
-  exec omarchy-launch-or-focus spotify "uwsm-app -- spotify"'
+      exec omarchy-launch-or-focus spotify "uwsm-app -- /usr/bin/spotify"' 'if command -v spotify >/dev/null; then
+      exec omarchy-launch-or-focus spotify "uwsm-app -- spotify"'
     substituteInPlace "$out/share/omarchy/bin/omarchy-launch-screensaver" \
       --replace-fail '/usr/lib/omarchy-screensaver/omarchy-screensaver' '${omarchy-screensaver}/lib/omarchy-screensaver/omarchy-screensaver'
     mv "$out/share/omarchy/bin/omarchy-launch-screensaver" "$out/share/omarchy/bin/omarchy-launch-screensaver.upstream"
