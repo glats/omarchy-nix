@@ -74,6 +74,13 @@ stdenvNoCC.mkDerivation {
     # inhibits (video, calls) never reach the idle service.
     substituteInPlace "$out/share/omarchy/shell/plugins/services/idle/Service.qml" \
       --replace-fail '"/usr/bin/python3"' '"${python3Env}/bin/python3"'
+    for script in omarchy-setup-keyboard omarchy-setup-input; do
+      substituteInPlace "$out/share/omarchy/bin/$script" \
+        --replace-fail '/usr/bin/python3' '${python3Env}/bin/python3'
+    done
+
+    substituteInPlace "$out/share/omarchy/bin/omarchy-setup-input" \
+      --replace-fail 'omarchy-pkg-add "''${packages[@]}"' ':'
 
     # The idle service stops the screensaver, the lock command kills it before
     # locking, and omarchy-debug-idle reports whether it runs, all by matching
@@ -92,6 +99,20 @@ stdenvNoCC.mkDerivation {
     # not have. Point it at the packaged overlay, and wrap it the way the other
     # entrypoints are: the overlay looks up omarchy-toggle-enabled and
     # omarchy-shell for the toggle and lock checks, and those live in this tree.
+    substituteInPlace "$out/share/omarchy/bin/omarchy-launch-signal" \
+      --replace-fail 'elif [[ -x /usr/bin/signal-desktop ]]; then
+  exec setsid uwsm-app -- /usr/bin/signal-desktop
+else
+  exec omarchy-launch-floating-terminal-with-presentation omarchy-install-service-signal' 'elif command -v signal-desktop >/dev/null; then
+  exec setsid uwsm-app -- signal-desktop
+else
+  printf "Signal is not installed.\\n" >&2
+  exit 1'
+
+    substituteInPlace "$out/share/omarchy/bin/omarchy-launch-spotify" \
+      --replace-fail 'if [[ -x /usr/bin/spotify ]]; then
+  exec omarchy-launch-or-focus spotify "uwsm-app -- /usr/bin/spotify"' 'if command -v spotify >/dev/null; then
+  exec omarchy-launch-or-focus spotify "uwsm-app -- spotify"'
     substituteInPlace "$out/share/omarchy/bin/omarchy-launch-screensaver" \
       --replace-fail '/usr/lib/omarchy-screensaver/omarchy-screensaver' '${omarchy-screensaver}/lib/omarchy-screensaver/omarchy-screensaver'
     mv "$out/share/omarchy/bin/omarchy-launch-screensaver" "$out/share/omarchy/bin/omarchy-launch-screensaver.upstream"
