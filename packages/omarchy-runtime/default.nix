@@ -34,6 +34,8 @@ stdenvNoCC.mkDerivation {
     cp -r "${source}/config" "$out/share/omarchy/config"
     cp -r "${source}/bin" "$out/share/omarchy/bin"
     cp "${source}/icon.png" "$out/share/omarchy/icon.png"
+    cp "${source}/icon.txt" "$out/share/omarchy/icon.txt"
+    cp "${source}/logo.txt" "$out/share/omarchy/logo.txt"
     cp "${source}/version" "$out/share/omarchy/version"
     chmod -R u+w "$out/share/omarchy/bin" "$out/share/omarchy/shell" "$out/share/omarchy/default"
 
